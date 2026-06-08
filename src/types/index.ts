@@ -21,11 +21,25 @@ export interface CostDetail {
 
 export type UrgencyLevel = 'low' | 'medium' | 'high'
 
+export interface RepairRecord {
+  id: string
+  completeTime: string
+  steps: string[]
+  spareParts: SparePartItem[]
+  laborCost: number
+  materialCost: number
+  otherCost: number
+  cost: number
+  rejectReason?: string
+  rejectTime?: string
+}
+
 export interface WorkOrder {
   id: string
   orderNo: string
   assetName: string
   assetCode: string
+  assetCategory?: string
   faultDescription: string
   urgency: UrgencyLevel
   status: WorkOrderStatus
@@ -47,6 +61,11 @@ export interface WorkOrder {
   rating?: number
   comment?: string
   images?: string[]
+  repairCount?: number
+  repairRecords?: RepairRecord[]
+  rejectReason?: string
+  isOverdue?: boolean
+  overdueTime?: string
 }
 
 export interface SparePartItem {

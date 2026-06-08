@@ -17,10 +17,13 @@ export const workOrders: WorkOrder[] = [
     arriveTime: '2024-01-15 10:15:00',
     maintenanceSteps: ['检查主轴轴承', '更换磨损部件', '调试精度', '试运行检测'],
     spareParts: [
-      { id: 'sp1', name: '主轴轴承', specification: '6205-2RS', quantity: 2, unit: '个' },
-      { id: 'sp2', name: '密封环', specification: 'φ80mm', quantity: 1, unit: '个' }
+      { id: '1', name: '主轴轴承', specification: '6205-2RS', quantity: 2, unit: '个' },
+      { id: '2', name: '密封环', specification: 'φ80mm', quantity: 1, unit: '个' }
     ],
-    cost: 580,
+    cost: 281,
+    laborCost: 0,
+    materialCost: 0,
+    otherCost: 0,
     images: ['https://picsum.photos/id/3/400/300', 'https://picsum.photos/id/8/400/300']
   },
   {
@@ -66,9 +69,12 @@ export const workOrders: WorkOrder[] = [
     completeTime: '2024-01-14 17:30:00',
     maintenanceSteps: ['清洁激光镜头', '校准光路', '调整切割参数', '试切验证'],
     spareParts: [
-      { id: 'sp3', name: '保护镜片', specification: 'φ20mm', quantity: 1, unit: '片' }
+      { id: '3', name: '保护镜片', specification: 'φ20mm', quantity: 1, unit: '片' }
     ],
     cost: 320,
+    laborCost: 0,
+    materialCost: 0,
+    otherCost: 0,
     rating: 5,
     comment: '维修及时，效果很好，设备恢复正常运行'
   },
@@ -150,9 +156,12 @@ export const workOrders: WorkOrder[] = [
     completeTime: '2024-01-11 16:00:00',
     maintenanceSteps: ['检测电池容量', '更换老化电芯', '充电系统检测', '满载测试'],
     spareParts: [
-      { id: 'sp4', name: '动力电池组', specification: '48V/500Ah', quantity: 1, unit: '组' }
+      { id: '4', name: '动力电池组', specification: '48V/500Ah', quantity: 1, unit: '组' }
     ],
     cost: 12800,
+    laborCost: 0,
+    materialCost: 0,
+    otherCost: 0,
     rating: 5,
     comment: '服务专业，电池更换后续航恢复正常'
   },

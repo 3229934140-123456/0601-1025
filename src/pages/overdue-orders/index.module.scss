@@ -3,29 +3,110 @@
 .page {
   min-height: 100vh;
   background: $color-bg-page;
+  padding-bottom: $spacing-xl;
 }
 
 .warningBanner {
+  background: linear-gradient(135deg, $color-error 0%, rgba(245, 63, 63, 0.8) 100%);
+  padding: $spacing-xl $page-padding;
+  margin-bottom: 0;
+}
+
+.bannerContent {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
-  background: $color-error-bg;
-  padding: $spacing-md $page-padding;
-  margin-bottom: $spacing-md;
+  gap: $spacing-md;
 }
 
 .warningIcon {
-  font-size: $font-size-xl;
+  font-size: 56rpx;
 }
 
-.warningText {
-  font-size: $font-size-md;
-  color: $color-error;
+.bannerText {
+  flex: 1;
+  color: #fff;
+}
+
+.bannerTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  display: block;
+  margin-bottom: 4rpx;
+  color: #fff;
+}
+
+.bannerSubtitle {
+  font-size: $font-size-sm;
+  opacity: 0.9;
+  color: #fff;
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: $color-bg-card;
+  padding: $spacing-sm $page-padding;
+  border-bottom: 1rpx solid $color-divider;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tabs {
+  display: flex;
+  gap: $spacing-sm;
+  flex: 1;
+}
+
+.tabItem {
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-xs;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  
+  &.tabActive {
+    background: $color-primary-bg;
+    color: $color-primary;
+    font-weight: $font-weight-medium;
+  }
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.tabText {
+  font-size: $font-size-sm;
+}
+
+.mineToggle {
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-xs;
+  background: $color-bg-gray;
+  flex-shrink: 0;
+  
+  &.mineToggleActive {
+    background: $color-primary-bg;
+  }
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.mineToggleText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.mineToggleActive .mineToggleText {
+  color: $color-primary;
   font-weight: $font-weight-medium;
 }
 
 .listContent {
-  padding: 0 $page-padding $spacing-lg;
+  padding: $spacing-md $page-padding $spacing-lg;
 }
 
 .orderCard {
@@ -44,6 +125,10 @@
   border-left: 6rpx solid $color-error;
 }
 
+.warningCard {
+  border-left: 6rpx solid $color-warning;
+}
+
 .cardHeader {
   display: flex;
   align-items: center;
@@ -54,6 +139,22 @@
 .orderNo {
   font-size: $font-size-sm;
   color: $color-text-tertiary;
+}
+
+.timeBadge {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  color: #fff;
+}
+
+.badgeOverdue {
+  background: $color-error;
+}
+
+.badgeWarning {
+  background: $color-warning;
 }
 
 .overdueBadge {
@@ -100,6 +201,25 @@
 .time {
   font-size: $font-size-sm;
   color: $color-text-tertiary;
+}
+
+.assigneeRow {
+  display: flex;
+  align-items: center;
+  margin-top: $spacing-sm;
+  padding-top: $spacing-sm;
+  border-top: 1rpx dashed $color-divider;
+}
+
+.assigneeLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.assigneeName {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
 }
 
 .emptyState {

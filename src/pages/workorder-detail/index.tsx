@@ -18,6 +18,8 @@ const WorkOrderDetailPage: React.FC = () => {
     arriveWorkOrder,
     completeWorkOrder,
     confirmWorkOrder,
+    rejectWorkOrder,
+    generateKnowledgeFromOrder,
     setCurrentWorkOrder,
     getWorkOrderById
   } = useAppStore()
@@ -26,6 +28,9 @@ const WorkOrderDetailPage: React.FC = () => {
   const [showCompleteModal, setShowCompleteModal] = useState(false)
   const [showTransferModal, setShowTransferModal] = useState(false)
   const [showRatingModal, setShowRatingModal] = useState(false)
+  const [showRejectModal, setShowRejectModal] = useState(false)
+  const [showKnowledgeModal, setShowKnowledgeModal] = useState(false)
+  const [showRepairHistory, setShowRepairHistory] = useState(false)
   const [stepInput, setStepInput] = useState('')
   const [steps, setSteps] = useState<string[]>([])
   const [transferPerson, setTransferPerson] = useState('')
@@ -36,6 +41,7 @@ const WorkOrderDetailPage: React.FC = () => {
   const [otherCostRemark, setOtherCostRemark] = useState('')
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
+  const [rejectReason, setRejectReason] = useState('')
 
   const orderId = router.params.id || ''
 
@@ -150,6 +156,54 @@ const WorkOrderDetailPage: React.FC = () => {
     Taro.showToast({ title: '评价成功', icon: 'success' })
   }
 
+  const handleRejectClick = () => {
+    setRejectReason('')
+    setShowRejectModal(true)
+  }
+
+  const confirmReject = () => {
+    if (!order) return
+
+    if (!rejectReason.trim()) {
+      Taro.showToast({ title: '请填写不通过原因', icon: 'none' })
+      return
+    }
+
+    Taro.showModal({
+      title: '确认不通过',
+      content: '确认后工单将退回处理中，维修人员需要重新处理',
+      success: (res) => {
+        if (res.confirm) {
+          rejectWorkOrder(order.id, rejectReason.trim())
+          setShowRejectModal(false)
+          Taro.showToast({ title: '已退回处理', icon: 'none' })
+        }
+      }
+    })
+  }
+
+  const handleGenerateKnowledge = () => {
+    if (!order) return
+    
+    Taro.showModal({
+      title: '生成维修方案',
+      content: '将根据工单内容生成知识库草稿，确定要生成吗？',
+      success: (res) => {
+        if (res.confirm) {
+          const result = generateKnowledgeFromOrder(order.id)
+          if (result) {
+            Taro.showToast({ title: '生成成功', icon: 'success' })
+            setTimeout(() => {
+              Taro.navigateTo({ url: `/pages/knowledge-detail/index?id=${result.id}` })
+            }, 1500)
+          } else {
+            Taro.showToast({ title: '生成失败', icon: 'none' })
+          }
+        }
+      }
+    })
+  }
+
   const handleAssign = () => {
     if (!order) return
     Taro.showModal({
@@ -246,8 +300,21 @@ const WorkOrderDetailPage: React.FC = () => {
     if (status === 'completed') {
       return (
         <View className={styles.bottomBar}>
+          <Button className={classnames(styles.btn, styles.btnWarn)} onClick={handleRejectClick}>
+            不通过
+          </Button>
           <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={handleRating}>
-            用户确认评价
+            确认评价
+          </Button>
+        </View>
+      )
+    }
+
+    if (status === 'closed') {
+      return (
+        <View className={styles.bottomBar}>
+          <Button className={classnames(styles.btn, styles.btnSecondary)} onClick={handleGenerateKnowledge}>
+            生成维修方案
           </Button>
         </View>
       )
@@ -279,6 +346,13 @@ const WorkOrderDetailPage: React.FC = () => {
             <View className={styles.tag}>
               <StatusTag type="status" value={order.status} />
             </View>
+            {order.repairCount && order.repairCount > 0 && (
+              <View className={styles.tag}>
+                <View className={styles.repairBadge}>
+                  <Text className={styles.repairBadgeText}>返修 {order.repairCount} 次</Text>
+                </View>
+              </View>
+            )}
           </View>
         </View>
 
@@ -340,6 +414,18 @@ const WorkOrderDetailPage: React.FC = () => {
             </View>
           )}
         </View>
+
+        {order.rejectReason && order.status === 'processing' && (
+          <View className={styles.section}>
+            <View className={styles.sectionTitle}>
+              <Text className={styles.titleIcon}>⚠️</Text>
+              <Text>不通过原因</Text>
+            </View>
+            <View className={styles.rejectBox}>
+              <Text className={styles.rejectText}>{order.rejectReason}</Text>
+            </View>
+          </View>
+        )}
 
         {order.maintenanceSteps && order.maintenanceSteps.length > 0 && (
           <View className={styles.section}>
@@ -505,6 +591,42 @@ const WorkOrderDetailPage: React.FC = () => {
             </View>
             <View className={styles.commentBox}>
               <Text className={styles.commentText}>{order.comment}</Text>
+            </View>
+          </View>
+        )}
+
+        {order.repairRecords && order.repairRecords.length > 0 && (
+          <View className={styles.section}>
+            <View className={styles.sectionTitle}>
+              <Text className={styles.titleIcon}>🔄</Text>
+              <Text>维修历史记录</Text>
+            </View>
+            <View className={styles.repairHistorySection}>
+              {order.repairRecords.map((record, idx) => (
+                <View key={record.id} className={styles.repairHistoryItem}>
+                  <View className={styles.repairHistoryHeader}>
+                    <Text className={styles.repairHistoryTitle}>
+                      第 {idx + 1} 次维修
+                    </Text>
+                    <Text className={styles.repairHistoryTime}>{record.completeTime}</Text>
+                  </View>
+                  <View className={styles.repairHistorySteps}>
+                    {record.steps.map((step, stepIdx) => (
+                      <Text key={stepIdx}>· {step}{'\n'}</Text>
+                    ))}
+                  </View>
+                  <View className={styles.repairHistoryCost}>
+                    费用：¥{record.cost.toFixed(2)}
+                  </View>
+                  {record.rejectReason && (
+                    <View className={styles.repairHistoryReject}>
+                      <Text className={styles.repairHistoryRejectText}>
+                        不通过原因：{record.rejectReason}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              ))}
             </View>
           </View>
         )}
@@ -717,6 +839,34 @@ const WorkOrderDetailPage: React.FC = () => {
               </Button>
               <Button className={classnames(styles.modalBtn, styles.modalBtnConfirm)} onClick={confirmRating}>
                 确认评价
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {showRejectModal && (
+        <View className={styles.modalMask} onClick={() => setShowRejectModal(false)}>
+          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <Text className={styles.modalTitle}>验收不通过</Text>
+
+            <View className={styles.commentSection}>
+              <Text className={styles.commentLabel}>不通过原因</Text>
+              <Textarea
+                className={styles.commentTextarea}
+                placeholder="请详细描述未修复的问题..."
+                value={rejectReason}
+                onInput={(e) => setRejectReason(e.detail.value)}
+                maxlength={500}
+              />
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnCancel)} onClick={() => setShowRejectModal(false)}>
+                取消
+              </Button>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnWarn)} onClick={confirmReject}>
+                确认不通过
               </Button>
             </View>
           </View>

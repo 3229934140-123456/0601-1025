@@ -11,7 +11,8 @@ import type {
   UserInfo,
   StatisticsData,
   UrgencyLevel,
-  KnowledgeItem
+  KnowledgeItem,
+  RepairRecord
 } from '@/types'
 import { workOrders as initialWorkOrders } from '@/data/workOrders'
 import { spareParts as initialSpareParts } from '@/data/spareParts'
@@ -46,6 +47,7 @@ interface AppState {
     otherCostRemark?: string
   }) => void
   confirmWorkOrder: (id: string, data: { rating: number; comment: string }) => void
+  rejectWorkOrder: (id: string, reason: string) => void
 
   getSparePartById: (id: string) => SparePart | undefined
   claimSparePart: (orderId: string, partId: string, quantity: number) => boolean
@@ -58,11 +60,15 @@ interface AppState {
 
   toggleFavorite: (id: string) => void
   isFavorite: (id: string) => boolean
+  addKnowledgeItem: (item: Omit<KnowledgeItem, 'id' | 'createTime' | 'viewCount' | 'favoriteCount' | 'isFavorite'>) => KnowledgeItem
+  generateKnowledgeFromOrder: (orderId: string) => KnowledgeItem | null
 
   getStatistics: () => StatisticsData
   getOverdueOrders: () => WorkOrder[]
   getCompletedOrders: () => WorkOrder[]
   getMyWorkOrders: (assignee: string) => WorkOrder[]
+  getUrgencyLimit: (urgency: UrgencyLevel) => number
+  getRemainingTime: (order: WorkOrder) => { hours: number; isOverdue: boolean; isWarning: boolean }
 
   setCurrentWorkOrder: (id: string | null) => void
 }
@@ -228,6 +234,20 @@ export const useAppStore = create<AppState>()(
             (data.laborCost + data.materialCost + data.otherCost + sparePartsCost) * 100
           ) / 100
 
+          const newRecord: RepairRecord = {
+            id: generateId(),
+            completeTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+            steps: data.steps,
+            spareParts: [...data.spareParts],
+            laborCost: data.laborCost,
+            materialCost: data.materialCost,
+            otherCost: data.otherCost,
+            cost: totalCost
+          }
+
+          const repairRecords = order.repairRecords || []
+          const repairCount = (order.repairCount || 0) + 1
+
           return {
             spareParts: updatedSpareParts,
             workOrders: state.workOrders.map(o =>
@@ -242,7 +262,10 @@ export const useAppStore = create<AppState>()(
                     materialCost: data.materialCost,
                     otherCost: data.otherCost,
                     otherCostRemark: data.otherCostRemark,
-                    cost: totalCost
+                    cost: totalCost,
+                    repairCount,
+                    repairRecords: [...repairRecords, newRecord],
+                    rejectReason: undefined
                   }
                 : o
             )
@@ -264,6 +287,35 @@ export const useAppStore = create<AppState>()(
               : o
           )
         }))
+      },
+
+      rejectWorkOrder: (id, reason) => {
+        set(state => {
+          const order = state.workOrders.find(o => o.id === id)
+          if (!order || order.status !== 'completed') return state
+
+          const records = order.repairRecords || []
+          const lastRecord = records.length > 0 ? records[records.length - 1] : null
+          
+          const updatedRecords = records.map((r, idx) => 
+            idx === records.length - 1
+              ? { ...r, rejectReason: reason, rejectTime: dayjs().format('YYYY-MM-DD HH:mm:ss') }
+              : r
+          )
+
+          return {
+            workOrders: state.workOrders.map(o =>
+              o.id === id
+                ? {
+                    ...o,
+                    status: 'processing',
+                    rejectReason: reason,
+                    repairRecords: updatedRecords
+                  }
+                : o
+            )
+          }
+        })
       },
 
       getSparePartById: (id) => {
@@ -457,6 +509,71 @@ export const useAppStore = create<AppState>()(
         return get().favoriteKnowledgeIds.includes(id)
       },
 
+      addKnowledgeItem: (itemData) => {
+        const newItem: KnowledgeItem = {
+          id: generateId(),
+          createTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+          viewCount: 0,
+          favoriteCount: 0,
+          isFavorite: false,
+          ...itemData
+        }
+        set(state => ({
+          knowledgeItems: [newItem, ...state.knowledgeItems]
+        }))
+        return newItem
+      },
+
+      generateKnowledgeFromOrder: (orderId) => {
+        const order = get().workOrders.find(o => o.id === orderId)
+        if (!order) return null
+
+        const sparePartsText = order.spareParts && order.spareParts.length > 0
+          ? order.spareParts.map(p => `${p.name}(${p.specification}) × ${p.quantity}${p.unit}`).join('、')
+          : '无'
+
+        const costMin = order.cost ? Math.floor(order.cost * 0.8) : 0
+        const costMax = order.cost ? Math.ceil(order.cost * 1.2) : 0
+        const costRange = order.cost ? `¥${costMin} - ¥${costMax}` : '视具体情况而定'
+
+        const content = `
+## 故障现象
+${order.faultDescription}
+
+## 维修步骤
+${(order.maintenanceSteps || []).map((s, i) => `${i + 1}. ${s}`).join('\n')}
+
+## 使用备件
+${sparePartsText}
+
+## 费用范围
+${costRange}
+
+## 注意事项
+请确保断电后进行操作，做好安全防护。
+        `.trim()
+
+        const newItem: KnowledgeItem = {
+          id: generateId(),
+          title: `${order.assetName} - ${order.faultDescription.substring(0, 20)}${order.faultDescription.length > 20 ? '...' : ''}`,
+          category: order.assetCategory || '通用维修',
+          faultType: order.faultDescription.substring(0, 10),
+          content,
+          steps: order.maintenanceSteps || [],
+          author: order.assignee || '系统',
+          createTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+          viewCount: 0,
+          favoriteCount: 0,
+          isFavorite: false
+        }
+
+        set(state => ({
+          knowledgeItems: [newItem, ...state.knowledgeItems]
+        }))
+
+        return newItem
+      },
+
       getStatistics: () => {
         const state = get()
         const orders = state.workOrders
@@ -534,6 +651,33 @@ export const useAppStore = create<AppState>()(
 
       getMyWorkOrders: (assignee) => {
         return get().workOrders.filter(o => o.assignee === assignee)
+      },
+
+      getUrgencyLimit: (urgency) => {
+        if (urgency === 'high') return 4
+        if (urgency === 'medium') return 12
+        return 24
+      },
+
+      getRemainingTime: (order) => {
+        if (order.status === 'completed' || order.status === 'closed') {
+          return { hours: 0, isOverdue: false, isWarning: false }
+        }
+        
+        const now = dayjs()
+        const reportTime = dayjs(order.reportTime)
+        const hoursPassed = now.diff(reportTime, 'hour')
+        const limit = get().getUrgencyLimit(order.urgency)
+        const remaining = limit - hoursPassed
+        
+        const isOverdue = remaining < 0
+        const isWarning = remaining >= 0 && remaining <= limit * 0.25
+        
+        return {
+          hours: Math.abs(remaining),
+          isOverdue,
+          isWarning
+        }
       },
 
       setCurrentWorkOrder: (id) => {

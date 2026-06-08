@@ -300,3 +300,119 @@
   color: $color-text-tertiary;
   font-size: $font-size-md;
 }
+
+.qualityGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+}
+
+.qualityCard {
+  width: calc(50% - #{$spacing-sm});
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  padding: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.qualityIcon {
+  font-size: 40rpx;
+  margin-bottom: 4rpx;
+}
+
+.qualityValue {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.qualityLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.categoryList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.categoryItem {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  border: 2rpx solid transparent;
+  transition: all 0.2s ease;
+  
+  &:active {
+    opacity: 0.8;
+  }
+  
+  &.categoryItemActive {
+    background: $color-primary-bg;
+    border-color: $color-primary;
+  }
+}
+
+.categoryInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.categoryName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.categoryCount {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.categoryBar {
+  flex: 1;
+  height: 12rpx;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.categoryBarFill {
+  height: 100%;
+  background: linear-gradient(90deg, $color-primary 0%, $color-primary-light 100%);
+  border-radius: 6rpx;
+  transition: width 0.3s ease;
+}
+
+.categoryCost {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-primary;
+  min-width: 120rpx;
+  text-align: right;
+}
+
+.categoryTip {
+  margin-top: $spacing-md;
+  padding: $spacing-sm $spacing-md;
+  background: $color-info-bg;
+  border-radius: $radius-xs;
+}
+
+.categoryTipText {
+  font-size: $font-size-sm;
+  color: $color-info;
+}
