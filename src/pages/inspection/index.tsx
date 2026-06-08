@@ -1,25 +1,26 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useDidShow } from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
-import { inspectionTasks } from '@/data/inspections'
+import { useAppStore } from '@/store/useAppStore'
 import type { InspectionTask } from '@/types'
 
 const InspectionPage: React.FC = () => {
+  const { inspectionTasks, startInspection } = useAppStore()
   const [activeTab, setActiveTab] = useState<string>('all')
 
-  const tabs = [
+  const tabs = useMemo(() => [
     { key: 'all', label: '全部', count: inspectionTasks.length },
     { key: 'pending', label: '待执行', count: inspectionTasks.filter(t => t.status === 'pending').length },
     { key: 'processing', label: '进行中', count: inspectionTasks.filter(t => t.status === 'processing').length },
     { key: 'completed', label: '已完成', count: inspectionTasks.filter(t => t.status === 'completed').length }
-  ]
+  ], [inspectionTasks])
 
-  const getFilteredTasks = (): InspectionTask[] => {
+  const filteredTasks = useMemo(() => {
     if (activeTab === 'all') return inspectionTasks
     return inspectionTasks.filter(t => t.status === activeTab)
-  }
+  }, [inspectionTasks, activeTab])
 
   const handleTaskClick = (task: InspectionTask) => {
     if (task.status === 'pending') {
@@ -28,14 +29,18 @@ const InspectionPage: React.FC = () => {
         content: `确定开始执行「${task.title}」巡检任务？`,
         success: (res) => {
           if (res.confirm) {
+            startInspection(task.id)
             Taro.showToast({ title: '已开始巡检', icon: 'success' })
+            setTimeout(() => {
+              Taro.navigateTo({ url: `/pages/inspection-detail/index?id=${task.id}` })
+            }, 500)
           }
         }
       })
     } else if (task.status === 'processing') {
-      Taro.showToast({ title: '进入巡检详情', icon: 'none' })
+      Taro.navigateTo({ url: `/pages/inspection-detail/index?id=${task.id}` })
     } else {
-      Taro.showToast({ title: '查看巡检记录', icon: 'none' })
+      Taro.navigateTo({ url: `/pages/inspection-detail/index?id=${task.id}` })
     }
   }
 
@@ -47,8 +52,6 @@ const InspectionPage: React.FC = () => {
     }
     return map[status] || map.pending
   }
-
-  const filteredTasks = getFilteredTasks()
 
   return (
     <ScrollView

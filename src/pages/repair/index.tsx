@@ -4,9 +4,10 @@ import Taro from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
 import type { UrgencyLevel } from '@/types'
-import { getAssetByCode } from '@/data/assets'
+import { useAppStore } from '@/store/useAppStore'
 
 const RepairPage: React.FC = () => {
+  const { userInfo, assets, addWorkOrder } = useAppStore()
   const [assetCode, setAssetCode] = useState('')
   const [assetName, setAssetName] = useState('')
   const [faultDescription, setFaultDescription] = useState('')
@@ -20,6 +21,10 @@ const RepairPage: React.FC = () => {
     { key: 'medium', label: '中', className: 'activeMedium', color: '#FF7D00' },
     { key: 'high', label: '紧急', className: 'activeHigh', color: '#F53F3F' }
   ]
+
+  const getAssetByCode = (code: string) => {
+    return assets.find(a => a.code === code)
+  }
 
   const handleScan = () => {
     Taro.scanCode({
@@ -38,6 +43,15 @@ const RepairPage: React.FC = () => {
         Taro.showToast({ title: '扫码失败', icon: 'none' })
       }
     })
+  }
+
+  const handleCodeInput = (e: any) => {
+    const code = e.detail.value
+    setAssetCode(code)
+    const asset = getAssetByCode(code)
+    if (asset) {
+      setAssetName(asset.name)
+    }
   }
 
   const handleChooseImage = () => {
@@ -77,24 +91,34 @@ const RepairPage: React.FC = () => {
   }
 
   const handleSubmit = () => {
-    if (!assetCode) {
+    if (!assetCode.trim()) {
       Taro.showToast({ title: '请扫描或输入设备编码', icon: 'none' })
       return
     }
-    if (!faultDescription) {
+    if (!faultDescription.trim()) {
       Taro.showToast({ title: '请描述故障现象', icon: 'none' })
       return
     }
 
     Taro.showLoading({ title: '提交中...' })
-    
-    setTimeout(() => {
+
+    try {
+      const newOrder = addWorkOrder({
+        assetName: assetName || '未知设备',
+        assetCode: assetCode.trim(),
+        faultDescription: faultDescription.trim(),
+        urgency,
+        reporter: userInfo.name,
+        reporterDept: userInfo.dept,
+        images: [...images]
+      })
+
       Taro.hideLoading()
       Taro.showModal({
         title: '提交成功',
-        content: '工单已提交，等待派单处理',
+        content: `工单 ${newOrder.orderNo} 已提交，等待派单处理`,
         showCancel: false,
-        confirmText: '知道了',
+        confirmText: '查看工单',
         success: () => {
           setAssetCode('')
           setAssetName('')
@@ -104,7 +128,11 @@ const RepairPage: React.FC = () => {
           Taro.switchTab({ url: '/pages/workorder/index' })
         }
       })
-    }, 1000)
+    } catch (e) {
+      Taro.hideLoading()
+      Taro.showToast({ title: '提交失败，请重试', icon: 'none' })
+      console.error('[Repair] submit error:', e)
+    }
   }
 
   return (
@@ -129,7 +157,7 @@ const RepairPage: React.FC = () => {
               className={styles.inputBox}
               placeholder="或手动输入设备编码"
               value={assetCode}
-              onInput={(e) => setAssetCode(e.detail.value)}
+              onInput={handleCodeInput}
             />
           </View>
         </View>

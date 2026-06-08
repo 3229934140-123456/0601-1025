@@ -1,78 +1,62 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
 import WorkOrderCard from '@/components/WorkOrderCard'
-import { workOrders } from '@/data/workOrders'
+import { useAppStore } from '@/store/useAppStore'
 import type { WorkOrderStatus } from '@/types'
 
 const WorkOrderPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<WorkOrderStatus | 'all'>('all')
-  const [list, setList] = useState(workOrders)
-  const [loading, setLoading] = useState(false)
+  const { workOrders } = useAppStore()
 
-  const tabs = [
+  const tabs = useMemo(() => [
     { key: 'all', label: '全部', count: workOrders.length },
     { key: 'pending', label: '待派单', count: workOrders.filter(o => o.status === 'pending').length },
     { key: 'assigned', label: '待处理', count: workOrders.filter(o => o.status === 'assigned').length },
     { key: 'processing', label: '处理中', count: workOrders.filter(o => o.status === 'processing').length },
     { key: 'completed', label: '已完成', count: workOrders.filter(o => o.status === 'completed' || o.status === 'closed').length }
-  ]
+  ], [workOrders])
 
-  useEffect(() => {
-    filterOrders(activeTab)
-  }, [activeTab])
-
-  const filterOrders = (status: string) => {
-    setLoading(true)
-    setTimeout(() => {
-      if (status === 'all') {
-        setList(workOrders)
-      } else if (status === 'completed') {
-        setList(workOrders.filter(o => o.status === 'completed' || o.status === 'closed'))
-      } else {
-        setList(workOrders.filter(o => o.status === status))
-      }
-      setLoading(false)
-    }, 300)
-  }
+  const filteredOrders = useMemo(() => {
+    if (activeTab === 'all') return workOrders
+    if (activeTab === 'completed') {
+      return workOrders.filter(o => o.status === 'completed' || o.status === 'closed')
+    }
+    return workOrders.filter(o => o.status === activeTab)
+  }, [workOrders, activeTab])
 
   const handleRefresh = () => {
-    Taro.showLoading({ title: '刷新中...' })
-    setTimeout(() => {
-      Taro.hideLoading()
-      Taro.stopPullDownRefresh()
-      filterOrders(activeTab)
-    }, 1000)
+    Taro.showToast({ title: '刷新成功', icon: 'success' })
   }
 
   return (
     <View className={styles.page}>
+      <View className={styles.tabs}>
+        {tabs.map(tab => (
+          <View
+            key={tab.key}
+            className={classnames(styles.tabItem, activeTab === tab.key && styles.tabActive)}
+            onClick={() => setActiveTab(tab.key as WorkOrderStatus | 'all')}
+          >
+            <Text className={styles.tabText}>{tab.label}</Text>
+            <Text className={styles.tabCount}>{tab.count}</Text>
+          </View>
+        ))}
+      </View>
+
       <ScrollView
         scrollY
         showScrollbar={false}
         className={styles.scrollView}
+        onRefresh={handleRefresh}
+        refresherEnabled
       >
-        <View className={styles.tabs}>
-          {tabs.map(tab => (
-            <View
-              key={tab.key}
-              className={classnames(styles.tabItem, activeTab === tab.key && styles.tabActive)}
-              onClick={() => setActiveTab(tab.key as WorkOrderStatus | 'all')}
-            >
-              <Text className={styles.tabText}>{tab.label}</Text>
-              <Text className={styles.tabCount}>{tab.count}</Text>
-            </View>
-          ))}
-        </View>
-
         <View className={styles.listContent}>
-          {loading ? (
-            <View className={styles.loading}>加载中...</View>
-          ) : list.length > 0 ? (
+          {filteredOrders.length > 0 ? (
             <View className={styles.orderList}>
-              {list.map(order => (
+              {filteredOrders.map(order => (
                 <WorkOrderCard key={order.id} order={order} />
               ))}
             </View>

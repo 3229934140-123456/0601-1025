@@ -1,25 +1,42 @@
 import React, { useState, useEffect } from 'react'
-import { View, Text, Image, Button } from '@tarojs/components'
+import { View, Text, Image, Button, Input, Textarea } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
 import StatusTag from '@/components/StatusTag'
-import { getWorkOrderById } from '@/data/workOrders'
-import type { WorkOrder } from '@/types'
+import { useAppStore } from '@/store/useAppStore'
+import type { WorkOrder, SparePartItem } from '@/types'
 
 const WorkOrderDetailPage: React.FC = () => {
   const router = useRouter()
+  const { workOrders, userInfo, assignWorkOrder, transferWorkOrder, arriveWorkOrder, completeWorkOrder, setCurrentWorkOrder, getWorkOrderById } = useAppStore()
   const [order, setOrder] = useState<WorkOrder | null>(null)
+  const [showCompleteModal, setShowCompleteModal] = useState(false)
+  const [showTransferModal, setShowTransferModal] = useState(false)
+  const [stepInput, setStepInput] = useState('')
+  const [steps, setSteps] = useState<string[]>([])
+  const [transferPerson, setTransferPerson] = useState('')
+
+  const orderId = router.params.id || ''
 
   useEffect(() => {
-    const id = router.params.id
-    if (id) {
-      const data = getWorkOrderById(id)
+    if (orderId) {
+      setCurrentWorkOrder(orderId)
+    }
+    return () => {
+      setCurrentWorkOrder(null)
+    }
+  }, [orderId])
+
+  useEffect(() => {
+    if (orderId) {
+      const data = getWorkOrderById(orderId)
       if (data) {
         setOrder(data)
+        setSteps(data.maintenanceSteps || [])
       }
     }
-  }, [router.params.id])
+  }, [orderId, workOrders])
 
   if (!order) {
     return (
@@ -31,34 +48,87 @@ const WorkOrderDetailPage: React.FC = () => {
     )
   }
 
-  const handleAction = (action: string) => {
-    let title = ''
-    switch (action) {
-      case 'arrive':
-        title = '确认到场'
-        break
-      case 'complete':
-        title = '确认完工'
-        break
-      case 'transfer':
-        title = '转派工单'
-        break
-      case 'spareparts':
-        Taro.navigateTo({ url: '/pages/spareparts/index' })
-        return
-      default:
-        title = action
-    }
-
+  const handleAssign = () => {
     Taro.showModal({
-      title,
-      content: '确定要执行此操作吗？',
+      title: '确认接单',
+      content: '确定要接取此工单吗？',
       success: (res) => {
         if (res.confirm) {
-          Taro.showToast({ title: '操作成功', icon: 'success' })
+          assignWorkOrder(order.id, userInfo.name)
+          Taro.showToast({ title: '接单成功', icon: 'success' })
         }
       }
     })
+  }
+
+  const handleTransfer = () => {
+    setShowTransferModal(true)
+  }
+
+  const confirmTransfer = () => {
+    if (!transferPerson.trim()) {
+      Taro.showToast({ title: '请输入转派人员', icon: 'none' })
+      return
+    }
+    transferWorkOrder(order.id, transferPerson.trim())
+    setShowTransferModal(false)
+    setTransferPerson('')
+    Taro.showToast({ title: '转派成功', icon: 'success' })
+  }
+
+  const handleArrive = () => {
+    Taro.showModal({
+      title: '确认到场',
+      content: '确认已到达维修现场？',
+      success: (res) => {
+        if (res.confirm) {
+          arriveWorkOrder(order.id)
+          Taro.showToast({ title: '到场登记成功', icon: 'success' })
+        }
+      }
+    })
+  }
+
+  const handleClaimParts = () => {
+    setCurrentWorkOrder(order.id)
+    Taro.navigateTo({ url: '/pages/spareparts/index' })
+  }
+
+  const handleComplete = () => {
+    setShowCompleteModal(true)
+  }
+
+  const addStep = () => {
+    if (!stepInput.trim()) return
+    setSteps([...steps, stepInput.trim()])
+    setStepInput('')
+  }
+
+  const removeStep = (index: number) => {
+    setSteps(steps.filter((_, i) => i !== index))
+  }
+
+  const calculateCost = (): number => {
+    if (!order.spareParts || order.spareParts.length === 0) return 0
+    return order.cost || 0
+  }
+
+  const confirmComplete = () => {
+    if (steps.length === 0) {
+      Taro.showToast({ title: '请至少添加一项维修步骤', icon: 'none' })
+      return
+    }
+    
+    const cost = calculateCost()
+    
+    completeWorkOrder(order.id, {
+      steps,
+      spareParts: order.spareParts || [],
+      cost
+    })
+    
+    setShowCompleteModal(false)
+    Taro.showToast({ title: '完工登记成功', icon: 'success' })
   }
 
   const renderActionButtons = () => {
@@ -67,10 +137,10 @@ const WorkOrderDetailPage: React.FC = () => {
     if (status === 'pending') {
       return (
         <View className={styles.bottomBar}>
-          <Button className={classnames(styles.btn, styles.btnOutline)} onClick={() => handleAction('transfer')}>
+          <Button className={classnames(styles.btn, styles.btnOutline)} onClick={handleTransfer}>
             转派
           </Button>
-          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={() => handleAction('assign')}>
+          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={handleAssign}>
             接单
           </Button>
         </View>
@@ -80,10 +150,10 @@ const WorkOrderDetailPage: React.FC = () => {
     if (status === 'assigned') {
       return (
         <View className={styles.bottomBar}>
-          <Button className={classnames(styles.btn, styles.btnOutline)} onClick={() => handleAction('transfer')}>
+          <Button className={classnames(styles.btn, styles.btnOutline)} onClick={handleTransfer}>
             转派
           </Button>
-          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={() => handleAction('arrive')}>
+          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={handleArrive}>
             登记到场
           </Button>
         </View>
@@ -93,10 +163,10 @@ const WorkOrderDetailPage: React.FC = () => {
     if (status === 'processing') {
       return (
         <View className={styles.bottomBar}>
-          <Button className={classnames(styles.btn, styles.btnSecondary)} onClick={() => handleAction('spareparts')}>
+          <Button className={classnames(styles.btn, styles.btnSecondary)} onClick={handleClaimParts}>
             领取备件
           </Button>
-          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={() => handleAction('complete')}>
+          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={handleComplete}>
             完工登记
           </Button>
         </View>
@@ -106,7 +176,7 @@ const WorkOrderDetailPage: React.FC = () => {
     if (status === 'completed' && !order.rating) {
       return (
         <View className={styles.bottomBar}>
-          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={() => handleAction('evaluate')}>
+          <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={() => Taro.showToast({ title: '评价功能开发中', icon: 'none' })}>
             用户评价
           </Button>
         </View>
@@ -114,14 +184,6 @@ const WorkOrderDetailPage: React.FC = () => {
     }
     
     return null
-  }
-
-  const statusText = {
-    pending: '待派单',
-    assigned: '待处理',
-    processing: '处理中',
-    completed: '已完成',
-    closed: '已关闭'
   }
 
   return (
@@ -328,6 +390,85 @@ const WorkOrderDetailPage: React.FC = () => {
       )}
 
       {renderActionButtons()}
+
+      {showTransferModal && (
+        <View className={styles.modalMask} onClick={() => setShowTransferModal(false)}>
+          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <Text className={styles.modalTitle}>转派工单</Text>
+            <Input
+              className={styles.modalInput}
+              placeholder="请输入转派人员姓名"
+              value={transferPerson}
+              onInput={(e) => setTransferPerson(e.detail.value)}
+            />
+            <View className={styles.modalActions}>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnCancel)} onClick={() => setShowTransferModal(false)}>
+                取消
+              </Button>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnConfirm)} onClick={confirmTransfer}>
+                确认转派
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {showCompleteModal && (
+        <View className={styles.modalMask} onClick={() => setShowCompleteModal(false)}>
+          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <Text className={styles.modalTitle}>完工登记</Text>
+            
+            <Text className={styles.modalSubTitle}>维修步骤</Text>
+            <View className={styles.stepList}>
+              {steps.map((step, idx) => (
+                <View key={idx} className={styles.stepListItem}>
+                  <Text className={styles.stepListIndex}>{idx + 1}.</Text>
+                  <Text className={styles.stepListText}>{step}</Text>
+                  <Text className={styles.stepListDelete} onClick={() => removeStep(idx)}>删除</Text>
+                </View>
+              ))}
+            </View>
+            <View className={styles.stepInputRow}>
+              <Input
+                className={styles.stepInput}
+                placeholder="输入维修步骤，点击添加"
+                value={stepInput}
+                onInput={(e) => setStepInput(e.detail.value)}
+                confirmType="done"
+                onConfirm={addStep}
+              />
+              <Button className={styles.addStepBtn} onClick={addStep}>添加</Button>
+            </View>
+
+            {order.spareParts && order.spareParts.length > 0 && (
+              <>
+                <Text className={styles.modalSubTitle}>已领备件</Text>
+                <View className={styles.modalPartList}>
+                  {order.spareParts.map(part => (
+                    <View key={part.id} className={styles.modalPartItem}>
+                      <Text>{part.name} × {part.quantity}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
+
+            <View className={styles.modalCost}>
+              <Text className={styles.costLabel}>预计费用</Text>
+              <Text className={styles.costValue}>¥ {calculateCost().toFixed(2)}</Text>
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnCancel)} onClick={() => setShowCompleteModal(false)}>
+                取消
+              </Button>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnConfirm)} onClick={confirmComplete}>
+                确认完工
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }

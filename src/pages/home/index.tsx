@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo } from 'react'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import styles from './index.module.scss'
@@ -6,11 +6,11 @@ import { useAppStore } from '@/store/useAppStore'
 import StatCard from '@/components/StatCard'
 import FunctionGrid from '@/components/FunctionGrid'
 import WorkOrderCard from '@/components/WorkOrderCard'
-import { workOrders } from '@/data/workOrders'
 import type { FunctionItem } from '@/types'
 
 const HomePage: React.FC = () => {
-  const { userInfo, statistics } = useAppStore()
+  const { userInfo, workOrders, getStatistics } = useAppStore()
+  const statistics = useMemo(() => getStatistics(), [getStatistics])
   
   const functionItems: FunctionItem[] = [
     { key: 'scan', name: '扫码报修', icon: 'scan', color: '#165DFF', pagePath: '/pages/repair/index' },
@@ -18,14 +18,17 @@ const HomePage: React.FC = () => {
     { key: 'inspection', name: '巡检任务', icon: 'inspection', color: '#FF7D00', pagePath: '/pages/inspection/index' },
     { key: 'spareparts', name: '备件查询', icon: 'spareparts', color: '#722ED1', pagePath: '/pages/spareparts/index' },
     { key: 'knowledge', name: '知识库', icon: 'knowledge', color: '#0FC6C2', pagePath: '/pages/knowledge/index' },
-    { key: 'stats', name: '维修统计', icon: 'stats', color: '#F53F3F' },
+    { key: 'stats', name: '维修统计', icon: 'stats', color: '#F53F3F', pagePath: '/pages/statistics/index' },
     { key: 'asset', name: '资产列表', icon: 'asset', color: '#14C9C9' },
-    { key: 'record', name: '维修记录', icon: 'record', color: '#86909C' }
+    { key: 'record', name: '维修记录', icon: 'record', color: '#86909C', pagePath: '/pages/history-orders/index' }
   ]
 
-  const pendingOrders = workOrders.filter(o => 
-    o.status === 'pending' || o.status === 'assigned' || o.status === 'processing'
-  ).slice(0, 3)
+  const pendingOrders = useMemo(() => 
+    workOrders.filter(o => 
+      o.status === 'pending' || o.status === 'assigned' || o.status === 'processing'
+    ).slice(0, 3),
+    [workOrders]
+  )
 
   const notices = [
     { id: 1, title: 'WO20240101003 工单即将超时，请及时处理', time: '10分钟前' },

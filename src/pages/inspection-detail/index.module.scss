@@ -1,0 +1,396 @@
+@use '@/styles/variables.scss' as *;
+
+.page {
+  min-height: 100vh;
+  background: $color-bg-page;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 140rpx;
+}
+
+.header {
+  background: $color-bg-card;
+  padding: $spacing-lg $page-padding;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-sm;
+}
+
+.taskNo {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.statusTag {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+}
+
+.statusPending {
+  background: $color-warning-bg;
+  color: $color-warning;
+}
+
+.statusProcessing {
+  background: $color-primary-bg;
+  color: $color-primary;
+}
+
+.statusCompleted {
+  background: $color-success-bg;
+  color: $color-success;
+}
+
+.taskTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+}
+
+.taskInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-bottom: $spacing-lg;
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.infoIcon {
+  font-size: $font-size-md;
+}
+
+.progressSection {
+  margin-top: $spacing-md;
+}
+
+.progressBar {
+  height: 16rpx;
+  background: $color-bg-gray;
+  border-radius: 8rpx;
+  overflow: hidden;
+  margin-bottom: $spacing-xs;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, $color-primary 0%, $color-primary-light 100%);
+  border-radius: 8rpx;
+  transition: width 0.3s ease;
+}
+
+.progressText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  text-align: right;
+}
+
+.pointsList {
+  flex: 1;
+  padding: $spacing-md $page-padding;
+}
+
+.pointCard {
+  background: $color-bg-card;
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+  margin-bottom: $spacing-md;
+  box-shadow: $shadow-card;
+}
+
+.pointHeader {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  margin-bottom: $spacing-md;
+}
+
+.pointIndex {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $color-primary-bg;
+  color: $color-primary;
+  border-radius: 50%;
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
+}
+
+.pointInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.pointName {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 4rpx;
+}
+
+.pointLocation {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.pointStatus {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 4rpx 12rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+  flex-shrink: 0;
+}
+
+.pointStatusIcon {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.pointStatusText {
+  font-size: $font-size-xs;
+}
+
+.pointPending {
+  background: $color-bg-gray;
+  color: $color-text-tertiary;
+}
+
+.pointNormal {
+  background: $color-success-bg;
+  color: $color-success;
+}
+
+.pointAbnormal {
+  background: $color-error-bg;
+  color: $color-error;
+}
+
+.pointStandard {
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-md;
+}
+
+.standardLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.standardText {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+}
+
+.pointRemark {
+  padding: $spacing-md;
+  background: $color-error-bg;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-md;
+}
+
+.remarkLabel {
+  font-size: $font-size-sm;
+  color: $color-error;
+  font-weight: $font-weight-medium;
+}
+
+.remarkText {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  margin-top: 4rpx;
+}
+
+.pointActions {
+  display: flex;
+  gap: $spacing-md;
+  margin-top: $spacing-md;
+}
+
+.actionBtn {
+  flex: 1;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: $font-size-md;
+  border-radius: $radius-button;
+  border: none;
+  
+  &::after {
+    border: none;
+  }
+}
+
+.actionNormal {
+  background: $color-success-bg;
+  color: $color-success;
+}
+
+.actionAbnormal {
+  background: $color-error-bg;
+  color: $color-error;
+}
+
+.bottomBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: $color-bg-card;
+  padding: $spacing-md $page-padding;
+  box-shadow: 0 -2rpx 8rpx rgba(0, 0, 0, 0.04);
+  padding-bottom: calc(#{$spacing-md} + env(safe-area-inset-bottom));
+}
+
+.completeBtn {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: $font-size-lg;
+  background: $color-primary;
+  color: #fff;
+  border-radius: $radius-button;
+  border: none;
+  font-weight: $font-weight-semibold;
+  
+  &::after {
+    border: none;
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+  gap: $spacing-md;
+}
+
+.emptyIcon {
+  font-size: 120rpx;
+  opacity: 0.3;
+}
+
+.emptyText {
+  font-size: $font-size-md;
+  color: $color-text-tertiary;
+}
+
+.modalMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modalContent {
+  width: 620rpx;
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl $spacing-lg;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modalTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  text-align: center;
+  margin-bottom: $spacing-lg;
+}
+
+.modalPointInfo {
+  background: $color-bg-gray;
+  padding: $spacing-md;
+  border-radius: $radius-sm;
+  margin-bottom: $spacing-lg;
+}
+
+.modalPointName {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 4rpx;
+}
+
+.modalPointLocation {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.modalLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-sm;
+  display: block;
+}
+
+.modalTextarea {
+  width: 100%;
+  height: 200rpx;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  padding: $spacing-md;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  box-sizing: border-box;
+  margin-bottom: $spacing-lg;
+}
+
+.modalActions {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+.modalBtn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: $font-size-sm;
+  border-radius: $radius-button;
+  border: none;
+  
+  &::after {
+    border: none;
+  }
+}
+
+.modalBtnCancel {
+  background: $color-bg-gray;
+  color: $color-text-secondary;
+}
+
+.modalBtnSecondary {
+  background: $color-warning-bg;
+  color: $color-warning;
+}
+
+.modalBtnPrimary {
+  background: $color-error;
+  color: #fff;
+}

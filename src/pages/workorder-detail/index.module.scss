@@ -344,3 +344,191 @@
   border: 2rpx solid $color-border;
   color: $color-text-secondary;
 }
+
+.modalMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modalContent {
+  width: 600rpx;
+  max-height: 80vh;
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  overflow-y: auto;
+}
+
+.modalTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  text-align: center;
+  margin-bottom: $spacing-sm;
+}
+
+.modalSubTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-top: $spacing-sm;
+}
+
+.modalInput {
+  height: 80rpx;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-sm;
+  padding: 0 $spacing-md;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+}
+
+.stepList {
+  max-height: 300rpx;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.stepListItem {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+}
+
+.stepListIndex {
+  font-size: $font-size-sm;
+  color: $color-primary;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
+}
+
+.stepListText {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepListDelete {
+  font-size: $font-size-xs;
+  color: $color-error;
+  flex-shrink: 0;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.stepInputRow {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+.stepInput {
+  flex: 1;
+  height: 72rpx;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-sm;
+  padding: 0 $spacing-md;
+  font-size: $font-size-sm;
+}
+
+.addStepBtn {
+  width: 120rpx;
+  height: 72rpx;
+  border-radius: $radius-sm;
+  background: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  
+  &:active {
+    opacity: 0.9;
+  }
+  
+  &::after {
+    border: none;
+  }
+}
+
+.modalPartList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.modalPartItem {
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-xs;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.modalCost {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  margin-top: $spacing-sm;
+}
+
+.modalActions {
+  display: flex;
+  gap: $spacing-md;
+  margin-top: $spacing-md;
+}
+
+.modalBtn {
+  flex: 1;
+  height: $button-height-md;
+  border-radius: $radius-button;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+  
+  &::after {
+    border: none;
+  }
+  
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.modalBtnCancel {
+  background: $color-bg-gray;
+  color: $color-text-secondary;
+}
+
+.modalBtnConfirm {
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  color: $color-text-white;
+}

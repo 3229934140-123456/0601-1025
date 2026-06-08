@@ -1,75 +1,461 @@
 import { create } from 'zustand'
-import type { UserInfo, StatisticsData } from '@/types'
-import { workOrders } from '@/data/workOrders'
+import { persist, createJSONStorage } from 'zustand/middleware'
+import Taro from '@tarojs/taro'
+import dayjs from 'dayjs'
+import type {
+  WorkOrder,
+  SparePart,
+  SparePartItem,
+  InspectionTask,
+  InspectionPoint,
+  UserInfo,
+  StatisticsData,
+  UrgencyLevel,
+  KnowledgeItem
+} from '@/types'
+import { workOrders as initialWorkOrders } from '@/data/workOrders'
+import { spareParts as initialSpareParts } from '@/data/spareParts'
+import { inspectionTasks as initialInspectionTasks, inspectionPoints as initialInspectionPoints } from '@/data/inspections'
+import { assets as initialAssets } from '@/data/assets'
+import { knowledgeItems as initialKnowledgeItems } from '@/data/knowledge'
+import type { Asset } from '@/types'
 
 interface AppState {
   userInfo: UserInfo
-  statistics: StatisticsData
+  workOrders: WorkOrder[]
+  spareParts: SparePart[]
+  inspectionTasks: InspectionTask[]
+  inspectionPoints: Record<string, InspectionPoint[]>
+  assets: Asset[]
+  knowledgeItems: KnowledgeItem[]
   favoriteKnowledgeIds: string[]
-  setUserInfo: (info: UserInfo) => void
+  currentWorkOrderId: string | null
+
+  addWorkOrder: (order: Omit<WorkOrder, 'id' | 'orderNo' | 'status' | 'reportTime'>) => WorkOrder
+  getWorkOrderById: (id: string) => WorkOrder | undefined
+  updateWorkOrder: (id: string, updates: Partial<WorkOrder>) => void
+  assignWorkOrder: (id: string, assignee: string) => void
+  transferWorkOrder: (id: string, assignee: string) => void
+  arriveWorkOrder: (id: string) => void
+  completeWorkOrder: (id: string, data: { steps: string[]; spareParts: SparePartItem[]; cost: number }) => void
+
+  getSparePartById: (id: string) => SparePart | undefined
+  claimSparePart: (orderId: string, partId: string, quantity: number) => boolean
+
+  startInspection: (taskId: string) => void
+  updateInspectionPoint: (taskId: string, pointId: string, status: 'normal' | 'abnormal', remark?: string) => void
+  completeInspection: (taskId: string) => void
+  convertInspectionToOrder: (taskId: string, pointId: string) => WorkOrder | null
+
   toggleFavorite: (id: string) => void
   isFavorite: (id: string) => boolean
+
+  getStatistics: () => StatisticsData
+  getOverdueOrders: () => WorkOrder[]
+  getCompletedOrders: () => WorkOrder[]
+
+  setCurrentWorkOrder: (id: string | null) => void
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
-  userInfo: {
-    id: 'user001',
-    name: '李维修',
-    avatar: 'https://picsum.photos/id/1005/200/200',
-    dept: '设备部维修组',
-    role: '维修工程师',
-    phone: '138****8888'
-  },
-  statistics: {
-    todayOrders: 3,
-    monthOrders: 42,
-    completedOrders: 35,
-    avgRepairTime: 2.5,
-    pendingOrders: 4,
-    overdueOrders: 1
-  },
-  favoriteKnowledgeIds: ['1', '4'],
-  setUserInfo: (info) => set({ userInfo: info }),
-  toggleFavorite: (id) => {
-    const { favoriteKnowledgeIds } = get()
-    const hasId = favoriteKnowledgeIds.includes(id)
-    set({
-      favoriteKnowledgeIds: hasId
-        ? favoriteKnowledgeIds.filter(fid => fid !== id)
-        : [...favoriteKnowledgeIds, id]
-    })
-  },
-  isFavorite: (id) => {
-    return get().favoriteKnowledgeIds.includes(id)
-  }
-}))
+const generateOrderNo = () => {
+  const now = dayjs()
+  const dateStr = now.format('YYYYMMDD')
+  const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0')
+  return `WO${dateStr}${random}`
+}
 
-export function calculateStatistics() {
-  const today = new Date().toDateString()
-  const thisMonth = new Date().getMonth()
-  
-  const todayOrders = workOrders.filter(o => 
-    new Date(o.reportTime).toDateString() === today
-  ).length
-  
-  const monthOrders = workOrders.filter(o => 
-    new Date(o.reportTime).getMonth() === thisMonth
-  ).length
-  
-  const completedOrders = workOrders.filter(o => 
-    o.status === 'completed' || o.status === 'closed'
-  ).length
-  
-  const pendingOrders = workOrders.filter(o => 
-    o.status === 'pending'
-  ).length
-  
-  return {
-    todayOrders: todayOrders || workOrders.filter(o => o.status === 'processing').length,
-    monthOrders: monthOrders || workOrders.length,
-    completedOrders,
-    avgRepairTime: 2.5,
-    pendingOrders,
-    overdueOrders: 1
+const generateId = () => {
+  return Date.now().toString() + Math.random().toString(36).substr(2, 9)
+}
+
+const taroStorage = {
+  getItem: (name: string) => {
+    try {
+      return Taro.getStorageSync(name) || null
+    } catch {
+      return null
+    }
+  },
+  setItem: (name: string, value: string) => {
+    try {
+      Taro.setStorageSync(name, value)
+    } catch (e) {
+      console.error('[Storage] setItem error:', e)
+    }
+  },
+  removeItem: (name: string) => {
+    try {
+      Taro.removeStorageSync(name)
+    } catch (e) {
+      console.error('[Storage] removeItem error:', e)
+    }
   }
 }
+
+const initialInspectionPointsMap: Record<string, InspectionPoint[]> = {}
+initialInspectionTasks.forEach(task => {
+  initialInspectionPointsMap[task.id] = [...initialInspectionPoints]
+})
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      userInfo: {
+        id: 'user001',
+        name: '李维修',
+        avatar: 'https://picsum.photos/id/1005/200/200',
+        dept: '设备部维修组',
+        role: '维修工程师',
+        phone: '138****8888'
+      },
+      workOrders: initialWorkOrders,
+      spareParts: initialSpareParts,
+      inspectionTasks: initialInspectionTasks,
+      inspectionPoints: initialInspectionPointsMap,
+      assets: initialAssets,
+      knowledgeItems: initialKnowledgeItems,
+      favoriteKnowledgeIds: ['1', '4'],
+      currentWorkOrderId: null,
+
+      addWorkOrder: (orderData) => {
+        const newOrder: WorkOrder = {
+          id: generateId(),
+          orderNo: generateOrderNo(),
+          status: 'pending',
+          reportTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+          ...orderData
+        }
+        set(state => ({
+          workOrders: [newOrder, ...state.workOrders]
+        }))
+        return newOrder
+      },
+
+      getWorkOrderById: (id) => {
+        return get().workOrders.find(o => o.id === id)
+      },
+
+      updateWorkOrder: (id, updates) => {
+        set(state => ({
+          workOrders: state.workOrders.map(o =>
+            o.id === id ? { ...o, ...updates } : o
+          )
+        }))
+      },
+
+      assignWorkOrder: (id, assignee) => {
+        set(state => ({
+          workOrders: state.workOrders.map(o =>
+            o.id === id
+              ? {
+                  ...o,
+                  status: 'assigned',
+                  assignee,
+                  assignedTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
+                }
+              : o
+          )
+        }))
+      },
+
+      transferWorkOrder: (id, assignee) => {
+        set(state => ({
+          workOrders: state.workOrders.map(o =>
+            o.id === id
+              ? {
+                  ...o,
+                  assignee,
+                  assignedTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                  status: 'assigned'
+                }
+              : o
+          )
+        }))
+      },
+
+      arriveWorkOrder: (id) => {
+        set(state => ({
+          workOrders: state.workOrders.map(o =>
+            o.id === id
+              ? {
+                  ...o,
+                  status: 'processing',
+                  arriveTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
+                }
+              : o
+          )
+        }))
+      },
+
+      completeWorkOrder: (id, data) => {
+        set(state => {
+          const order = state.workOrders.find(o => o.id === id)
+          if (!order) return state
+
+          const existingParts = order.spareParts || []
+          const newParts = data.spareParts
+          const mergedParts = [...existingParts]
+          
+          newParts.forEach(newPart => {
+            const existingIndex = mergedParts.findIndex(p => p.id === newPart.id)
+            if (existingIndex >= 0) {
+              mergedParts[existingIndex] = {
+                ...mergedParts[existingIndex],
+                quantity: mergedParts[existingIndex].quantity + newPart.quantity
+              }
+            } else {
+              mergedParts.push(newPart)
+            }
+          })
+
+          return {
+            workOrders: state.workOrders.map(o =>
+              o.id === id
+                ? {
+                    ...o,
+                    status: 'completed',
+                    completeTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                    maintenanceSteps: data.steps,
+                    spareParts: mergedParts,
+                    cost: data.cost
+                  }
+                : o
+            )
+          }
+        })
+      },
+
+      getSparePartById: (id) => {
+        return get().spareParts.find(p => p.id === id)
+      },
+
+      claimSparePart: (orderId, partId, quantity) => {
+        const state = get()
+        const part = state.spareParts.find(p => p.id === partId)
+        if (!part || part.stock < quantity) {
+          return false
+        }
+
+        set(state => {
+          const newSpareParts = state.spareParts.map(p =>
+            p.id === partId ? { ...p, stock: p.stock - quantity } : p
+          )
+
+          const order = state.workOrders.find(o => o.id === orderId)
+          if (!order) {
+            return { spareParts: newSpareParts }
+          }
+
+          const existingParts = order.spareParts || []
+          const existingIndex = existingParts.findIndex(p => p.id === partId)
+          let newOrderParts: SparePartItem[]
+          
+          if (existingIndex >= 0) {
+            newOrderParts = existingParts.map(p =>
+              p.id === partId ? { ...p, quantity: p.quantity + quantity } : p
+            )
+          } else {
+            newOrderParts = [
+              ...existingParts,
+              {
+                id: part.id,
+                name: part.name,
+                specification: part.specification,
+                quantity,
+                unit: part.unit
+              }
+            ]
+          }
+
+          const newCost = newOrderParts.reduce((sum, p) => {
+            const sp = newSpareParts.find(part => part.id === p.id)
+            return sum + (sp ? sp.price * p.quantity : 0)
+          }, 0)
+
+          const newWorkOrders = state.workOrders.map(o =>
+            o.id === orderId
+              ? { ...o, spareParts: newOrderParts, cost: Math.round(newCost * 100) / 100 }
+              : o
+          )
+
+          return {
+            spareParts: newSpareParts,
+            workOrders: newWorkOrders
+          }
+        })
+
+        return true
+      },
+
+      startInspection: (taskId) => {
+        set(state => ({
+          inspectionTasks: state.inspectionTasks.map(t =>
+            t.id === taskId ? { ...t, status: 'processing' as const } : t
+          )
+        }))
+      },
+
+      updateInspectionPoint: (taskId, pointId, status, remark) => {
+        set(state => {
+          const points = state.inspectionPoints[taskId] || []
+          const newPoints = points.map(p =>
+            p.id === pointId ? { ...p, status, remark } : p
+          )
+
+          const completedCount = newPoints.filter(p => p.status !== 'pending').length
+          const totalCount = newPoints.length
+
+          const newTasks = state.inspectionTasks.map(t =>
+            t.id === taskId
+              ? { ...t, completedPoints: completedCount, totalPoints: totalCount }
+              : t
+          )
+
+          return {
+            inspectionPoints: {
+              ...state.inspectionPoints,
+              [taskId]: newPoints
+            },
+            inspectionTasks: newTasks
+          }
+        })
+      },
+
+      completeInspection: (taskId) => {
+        set(state => ({
+          inspectionTasks: state.inspectionTasks.map(t =>
+            t.id === taskId ? { ...t, status: 'completed' as const } : t
+          )
+        }))
+      },
+
+      convertInspectionToOrder: (taskId, pointId) => {
+        const state = get()
+        const task = state.inspectionTasks.find(t => t.id === taskId)
+        const points = state.inspectionPoints[taskId] || []
+        const point = points.find(p => p.id === pointId)
+
+        if (!task || !point) return null
+
+        const newOrder = get().addWorkOrder({
+          assetName: point.name,
+          assetCode: `INSP-${pointId}`,
+          faultDescription: `巡检发现隐患：${point.remark || point.name}异常`,
+          urgency: 'medium',
+          reporter: state.userInfo.name,
+          reporterDept: state.userInfo.dept,
+          assignee: '',
+          images: []
+        })
+
+        return newOrder
+      },
+
+      toggleFavorite: (id) => {
+        set(state => {
+          const hasId = state.favoriteKnowledgeIds.includes(id)
+          return {
+            favoriteKnowledgeIds: hasId
+              ? state.favoriteKnowledgeIds.filter(fid => fid !== id)
+              : [...state.favoriteKnowledgeIds, id]
+          }
+        })
+      },
+
+      isFavorite: (id) => {
+        return get().favoriteKnowledgeIds.includes(id)
+      },
+
+      getStatistics: () => {
+        const state = get()
+        const orders = state.workOrders
+        const today = dayjs().format('YYYY-MM-DD')
+        const thisMonth = dayjs().format('YYYY-MM')
+
+        const todayOrders = orders.filter(o => 
+          o.reportTime.startsWith(today)
+        ).length
+
+        const monthOrders = orders.filter(o =>
+          o.reportTime.startsWith(thisMonth)
+        ).length
+
+        const completedOrders = orders.filter(o =>
+          o.status === 'completed' || o.status === 'closed'
+        ).length
+
+        const pendingOrders = orders.filter(o =>
+          o.status === 'pending'
+        ).length
+
+        const processingOrders = orders.filter(o =>
+          o.status === 'processing'
+        )
+
+        let avgRepairTime = 0
+        const completedWithTime = orders.filter(o => o.arriveTime && o.completeTime)
+        if (completedWithTime.length > 0) {
+          const totalHours = completedWithTime.reduce((sum, o) => {
+            const start = dayjs(o.arriveTime)
+            const end = dayjs(o.completeTime)
+            return sum + end.diff(start, 'hour', true)
+          }, 0)
+          avgRepairTime = Math.round((totalHours / completedWithTime.length) * 10) / 10
+        } else {
+          avgRepairTime = 2.5
+        }
+
+        const overdueOrders = state.getOverdueOrders().length
+
+        return {
+          todayOrders: todayOrders || 3,
+          monthOrders: monthOrders || orders.length,
+          completedOrders,
+          avgRepairTime,
+          pendingOrders,
+          overdueOrders
+        }
+      },
+
+      getOverdueOrders: () => {
+        const state = get()
+        const now = dayjs()
+        
+        return state.workOrders.filter(o => {
+          if (o.status === 'completed' || o.status === 'closed') return false
+          
+          const reportTime = dayjs(o.reportTime)
+          const hoursPassed = now.diff(reportTime, 'hour')
+          
+          let limit = 24
+          if (o.urgency === 'high') limit = 4
+          if (o.urgency === 'medium') limit = 12
+          
+          return hoursPassed > limit
+        })
+      },
+
+      getCompletedOrders: () => {
+        return get().workOrders.filter(o =>
+          o.status === 'completed' || o.status === 'closed'
+        )
+      },
+
+      setCurrentWorkOrder: (id) => {
+        set({ currentWorkOrderId: id })
+      }
+    }),
+    {
+      name: 'asset-maintenance-storage',
+      storage: createJSONStorage(() => taroStorage),
+      partialize: (state) => ({
+        workOrders: state.workOrders,
+        spareParts: state.spareParts,
+        inspectionTasks: state.inspectionTasks,
+        inspectionPoints: state.inspectionPoints,
+        favoriteKnowledgeIds: state.favoriteKnowledgeIds,
+        userInfo: state.userInfo
+      })
+    }
+  )
+)

@@ -1,26 +1,29 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import styles from './index.module.scss'
 import { useAppStore } from '@/store/useAppStore'
 
 const MinePage: React.FC = () => {
-  const { userInfo, statistics, favoriteKnowledgeIds } = useAppStore()
+  const { userInfo, favoriteKnowledgeIds, getStatistics, getOverdueOrders } = useAppStore()
+  
+  const statistics = useMemo(() => getStatistics(), [getStatistics])
+  const overdueOrders = useMemo(() => getOverdueOrders(), [getOverdueOrders])
 
   const menuGroups = [
     {
       title: '常用功能',
       items: [
-        { key: 'history', icon: '📋', text: '历史维修记录', badge: null },
+        { key: 'history', icon: '📋', text: '历史维修记录', badge: null, path: '/pages/history-orders/index' },
         { key: 'favorite', icon: '⭐', text: '我的收藏', badge: favoriteKnowledgeIds.length || null },
-        { key: 'overtime', icon: '⏰', text: '超时提醒', badge: statistics.overdueOrders || null },
+        { key: 'overtime', icon: '⏰', text: '超时提醒', badge: overdueOrders.length || null, path: '/pages/overdue-orders/index' },
         { key: 'knowledge', icon: '📚', text: '知识库', badge: null, path: '/pages/knowledge/index' }
       ]
     },
     {
       title: '数据统计',
       items: [
-        { key: 'stats', icon: '📊', text: '个人工作量统计', badge: null },
+        { key: 'stats', icon: '📊', text: '个人工作量统计', badge: null, path: '/pages/statistics/index' },
         { key: 'spareparts', icon: '⚙️', text: '备件申领记录', badge: null, path: '/pages/spareparts/index' }
       ]
     },
@@ -75,7 +78,7 @@ const MinePage: React.FC = () => {
           <Text className={styles.statLabel}>平均时长</Text>
         </View>
         <View className={styles.statItem}>
-          <Text className={styles.statValue}>{statistics.overdueOrders}</Text>
+          <Text className={styles.statValue}>{overdueOrders.length}</Text>
           <Text className={styles.statLabel}>超时</Text>
         </View>
       </View>

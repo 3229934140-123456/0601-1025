@@ -25,10 +25,22 @@ const iconMap: Record<string, string> = {
   evaluate: '⭐'
 }
 
+const tabBarPages = [
+  '/pages/home/index',
+  '/pages/repair/index',
+  '/pages/workorder/index',
+  '/pages/inspection/index',
+  '/pages/mine/index'
+]
+
 const FunctionGrid: React.FC<FunctionGridProps> = ({ items, columns = 4 }) => {
   const handleClick = (item: FunctionItem) => {
     if (item.pagePath) {
-      Taro.navigateTo({ url: item.pagePath })
+      if (tabBarPages.includes(item.pagePath)) {
+        Taro.switchTab({ url: item.pagePath })
+      } else {
+        Taro.navigateTo({ url: item.pagePath })
+      }
     } else {
       Taro.showToast({ title: item.name, icon: 'none' })
     }

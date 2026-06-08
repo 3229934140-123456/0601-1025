@@ -1,16 +1,28 @@
-import React, { useState } from 'react'
-import { View, Text, Image, Input, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import React, { useState, useMemo } from 'react'
+import { View, Text, Image, Input, ScrollView, Button } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
-import { spareParts, sparePartCategories } from '@/data/spareParts'
+import { useAppStore } from '@/store/useAppStore'
+import { sparePartCategories } from '@/data/spareParts'
 import type { SparePart } from '@/types'
 
 const SparePartsPage: React.FC = () => {
+  const { spareParts, currentWorkOrderId, getWorkOrderById, claimSparePart } = useAppStore()
   const [activeCategory, setActiveCategory] = useState('all')
   const [searchText, setSearchText] = useState('')
+  const [showClaimModal, setShowClaimModal] = useState(false)
+  const [selectedPart, setSelectedPart] = useState<SparePart | null>(null)
+  const [claimQuantity, setClaimQuantity] = useState(1)
 
-  const getFilteredParts = (): SparePart[] => {
+  const currentOrder = useMemo(() => {
+    if (currentWorkOrderId) {
+      return getWorkOrderById(currentWorkOrderId)
+    }
+    return null
+  }, [currentWorkOrderId, spareParts])
+
+  const filteredParts = useMemo(() => {
     let parts = spareParts
     
     if (activeCategory !== 'all') {
@@ -27,33 +39,62 @@ const SparePartsPage: React.FC = () => {
     }
     
     return parts
-  }
+  }, [spareParts, activeCategory, searchText])
 
   const handlePartClick = (part: SparePart) => {
-    Taro.showActionSheet({
-      itemList: ['申领备件', '查看详情'],
-      success: (res) => {
-        if (res.tapIndex === 0) {
-          Taro.showModal({
-            title: '申领备件',
-            content: `确定申领 ${part.name}（${part.specification}）？`,
-            success: (modalRes) => {
-              if (modalRes.confirm) {
-                Taro.showToast({ title: '申领成功', icon: 'success' })
-              }
-            }
-          })
-        } else {
-          Taro.showToast({ title: '查看详情', icon: 'none' })
-        }
-      }
-    })
+    if (currentWorkOrderId) {
+      setSelectedPart(part)
+      setClaimQuantity(1)
+      setShowClaimModal(true)
+    } else {
+      Taro.showToast({ title: '请从工单详情进入申领', icon: 'none' })
+    }
   }
 
-  const filteredParts = getFilteredParts()
+  const handleClaim = () => {
+    if (!selectedPart || !currentWorkOrderId) return
+
+    if (claimQuantity <= 0) {
+      Taro.showToast({ title: '请输入有效数量', icon: 'none' })
+      return
+    }
+
+    if (claimQuantity > selectedPart.stock) {
+      Taro.showToast({ title: '库存不足，无法申领', icon: 'none' })
+      return
+    }
+
+    const success = claimSparePart(currentWorkOrderId, selectedPart.id, claimQuantity)
+    
+    if (success) {
+      Taro.showToast({ title: '申领成功', icon: 'success' })
+      setShowClaimModal(false)
+      setSelectedPart(null)
+    } else {
+      Taro.showToast({ title: '申领失败', icon: 'none' })
+    }
+  }
+
+  const handleBackToOrder = () => {
+    if (currentWorkOrderId) {
+      Taro.navigateBack()
+    }
+  }
 
   return (
     <View className={styles.page}>
+      {currentOrder && (
+        <View className={styles.orderContextBar}>
+          <View className={styles.orderContextInfo}>
+            <Text className={styles.orderContextLabel}>当前工单：</Text>
+            <Text className={styles.orderContextText}>{currentOrder.orderNo} - {currentOrder.assetName}</Text>
+          </View>
+          <Button className={styles.backToOrderBtn} onClick={handleBackToOrder}>
+            返回工单
+          </Button>
+        </View>
+      )}
+
       <View className={styles.searchBar}>
         <View className={styles.searchInput}>
           <Text className={styles.searchIcon}>🔍</Text>
@@ -86,12 +127,13 @@ const SparePartsPage: React.FC = () => {
         {filteredParts.length > 0 ? (
           filteredParts.map(part => {
             const isLowStock = part.stock <= part.minStock
+            const isOutOfStock = part.stock <= 0
             
             return (
               <View
                 key={part.id}
-                className={styles.partCard}
-                onClick={() => handlePartClick(part)}
+                className={classnames(styles.partCard, isOutOfStock && styles.partCardDisabled)}
+                onClick={() => !isOutOfStock && handlePartClick(part)}
               >
                 <View className={styles.partImage}>
                   <Image
@@ -108,7 +150,7 @@ const SparePartsPage: React.FC = () => {
                   <View className={styles.partBottom}>
                     <Text className={classnames(
                       styles.stockInfo,
-                      isLowStock ? styles.stockLow : styles.stockNormal
+                      isOutOfStock ? styles.stockOut : (isLowStock ? styles.stockLow : styles.stockNormal)
                     )}>
                       库存 {part.stock} {part.unit}
                     </Text>
@@ -125,6 +167,80 @@ const SparePartsPage: React.FC = () => {
           </View>
         )}
       </ScrollView>
+
+      {showClaimModal && selectedPart && (
+        <View className={styles.modalMask} onClick={() => setShowClaimModal(false)}>
+          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <Text className={styles.modalTitle}>申领备件</Text>
+            
+            <View className={styles.claimPartInfo}>
+              <Image className={styles.claimPartImage} src={selectedPart.imageUrl} mode="aspectFill" />
+              <View className={styles.claimPartDetail}>
+                <Text className={styles.claimPartName}>{selectedPart.name}</Text>
+                <Text className={styles.claimPartSpec}>{selectedPart.specification}</Text>
+                <Text className={styles.claimPartPrice}>¥{selectedPart.price.toFixed(2)} / {selectedPart.unit}</Text>
+              </View>
+            </View>
+
+            <View className={styles.claimStockInfo}>
+              <Text className={styles.stockLabel}>当前库存</Text>
+              <Text className={classnames(
+                styles.stockValue,
+                selectedPart.stock <= selectedPart.minStock ? styles.stockLow : styles.stockNormal
+              )}>
+                {selectedPart.stock} {selectedPart.unit}
+              </Text>
+            </View>
+
+            <View className={styles.quantitySelector}>
+              <Text className={styles.quantityLabel}>申领数量</Text>
+              <View className={styles.quantityControls}>
+                <View 
+                  className={classnames(styles.quantityBtn, claimQuantity <= 1 && styles.quantityBtnDisabled)}
+                  onClick={() => claimQuantity > 1 && setClaimQuantity(claimQuantity - 1)}
+                >
+                  <Text>－</Text>
+                </View>
+                <Input
+                  className={styles.quantityInput}
+                  type="number"
+                  value={claimQuantity.toString()}
+                  onInput={(e) => {
+                    const val = parseInt(e.detail.value) || 0
+                    if (val >= 0 && val <= selectedPart.stock) {
+                      setClaimQuantity(val)
+                    }
+                  }}
+                />
+                <View 
+                  className={classnames(styles.quantityBtn, claimQuantity >= selectedPart.stock && styles.quantityBtnDisabled)}
+                  onClick={() => claimQuantity < selectedPart.stock && setClaimQuantity(claimQuantity + 1)}
+                >
+                  <Text>＋</Text>
+                </View>
+              </View>
+            </View>
+
+            <View className={styles.claimCost}>
+              <Text className={styles.costLabel}>预计费用</Text>
+              <Text className={styles.costValue}>¥ {(selectedPart.price * claimQuantity).toFixed(2)}</Text>
+            </View>
+
+            <View className={styles.modalActions}>
+              <Button className={classnames(styles.modalBtn, styles.modalBtnCancel)} onClick={() => setShowClaimModal(false)}>
+                取消
+              </Button>
+              <Button 
+                className={classnames(styles.modalBtn, styles.modalBtnConfirm)} 
+                onClick={handleClaim}
+                disabled={claimQuantity <= 0 || claimQuantity > selectedPart.stock}
+              >
+                确认申领
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }

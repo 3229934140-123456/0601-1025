@@ -8,7 +8,11 @@ export default defineAppConfig({
     'pages/spareparts/index',
     'pages/knowledge/index',
     'pages/workorder-detail/index',
-    'pages/knowledge-detail/index'
+    'pages/knowledge-detail/index',
+    'pages/inspection-detail/index',
+    'pages/history-orders/index',
+    'pages/overdue-orders/index',
+    'pages/statistics/index'
   ],
   window: {
     backgroundTextStyle: 'light',
