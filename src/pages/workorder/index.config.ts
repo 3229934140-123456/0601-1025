@@ -1,0 +1,4 @@
+export default definePageConfig({
+  navigationBarTitleText: '工单管理',
+  enablePullDownRefresh: true
+})

@@ -1,0 +1,284 @@
+@use '@/styles/variables.scss' as *;
+
+.page {
+  min-height: 100vh;
+  background: $color-bg-page;
+  padding-bottom: 160rpx;
+}
+
+.formSection {
+  background: $color-bg-card;
+  margin: $spacing-md $page-padding;
+  border-radius: $radius-md;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+}
+
+.sectionTitle {
+  padding: $spacing-lg;
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  border-bottom: 1rpx solid $color-divider;
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.titleIcon {
+  font-size: $font-size-lg;
+}
+
+.formItem {
+  display: flex;
+  align-items: flex-start;
+  padding: $spacing-lg;
+  border-bottom: 1rpx solid $color-divider;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.formLabel {
+  width: 160rpx;
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  flex-shrink: 0;
+  padding-top: 4rpx;
+}
+
+.required {
+  color: $color-error;
+  margin-right: 4rpx;
+}
+
+.formContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.inputBox {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.textareaBox {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  width: 100%;
+  min-height: 180rpx;
+  padding: 0;
+  line-height: 1.6;
+}
+
+.placeholder {
+  color: $color-text-disabled;
+}
+
+.urgencySelector {
+  display: flex;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.urgencyItem {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-button;
+  border: 2rpx solid $color-border;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  transition: all $transition-fast;
+  
+  &:active {
+    opacity: 0.8;
+  }
+  
+  &.activeLow {
+    border-color: $color-success;
+    background: $color-success-bg;
+    color: $color-success;
+  }
+  
+  &.activeMedium {
+    border-color: $color-warning;
+    background: $color-warning-bg;
+    color: $color-warning;
+  }
+  
+  &.activeHigh {
+    border-color: $color-error;
+    background: $color-error-bg;
+    color: $color-error;
+  }
+}
+
+.urgencyDot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: $radius-round;
+}
+
+.uploadSection {
+  padding: $spacing-lg;
+}
+
+.uploadGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+}
+
+.uploadItem {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: $radius-sm;
+  overflow: hidden;
+  position: relative;
+}
+
+.uploadImage {
+  width: 100%;
+  height: 100%;
+}
+
+.deleteBtn {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: $radius-round;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: $font-size-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.uploadBtn {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: $radius-sm;
+  border: 2rpx dashed $color-border;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: $color-bg-gray;
+  
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.uploadIcon {
+  font-size: 48rpx;
+}
+
+.uploadText {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.audioRecorder {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+}
+
+.recordBtn {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: $radius-round;
+  background: $color-error;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  
+  &.recording {
+    animation: pulse 1s infinite;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.recordInfo {
+  flex: 1;
+}
+
+.recordStatus {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+}
+
+.recordTime {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  margin-top: 4rpx;
+}
+
+.submitBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(#{$spacing-md} + env(safe-area-inset-bottom));
+  background: $color-bg-card;
+  box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.submitBtn {
+  width: 100%;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  color: $color-text-white;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+  
+  &::after {
+    border: none;
+  }
+}
+
+.scanHint {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: $color-text-link;
+  font-size: $font-size-sm;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.scanIcon {
+  font-size: $font-size-lg;
+}

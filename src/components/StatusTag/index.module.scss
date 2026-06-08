@@ -1,0 +1,62 @@
+@use '@/styles/variables.scss' as *;
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tagText {
+  font-size: $font-size-xs;
+  line-height: 1.4;
+}
+
+.pending {
+  background: $color-warning-bg;
+  color: $color-warning;
+}
+
+.assigned {
+  background: $color-info-bg;
+  color: $color-info;
+}
+
+.processing {
+  background: $color-primary-bg;
+  color: $color-primary;
+}
+
+.completed {
+  background: $color-success-bg;
+  color: $color-success;
+}
+
+.closed {
+  background: $color-bg-gray;
+  color: $color-text-tertiary;
+}
+
+.urgencyLow {
+  background: $color-success-bg;
+  color: $color-success;
+}
+
+.urgencyMedium {
+  background: $color-warning-bg;
+  color: $color-warning;
+}
+
+.urgencyHigh {
+  background: $color-error-bg;
+  color: $color-error;
+}
+
+.default {
+  background: $color-bg-gray;
+  color: $color-text-secondary;
+}
