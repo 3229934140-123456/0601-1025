@@ -37,10 +37,19 @@ interface AppState {
   assignWorkOrder: (id: string, assignee: string) => void
   transferWorkOrder: (id: string, assignee: string) => void
   arriveWorkOrder: (id: string) => void
-  completeWorkOrder: (id: string, data: { steps: string[]; spareParts: SparePartItem[]; cost: number }) => void
+  completeWorkOrder: (id: string, data: {
+    steps: string[]
+    spareParts: SparePartItem[]
+    laborCost: number
+    materialCost: number
+    otherCost: number
+    otherCostRemark?: string
+  }) => void
+  confirmWorkOrder: (id: string, data: { rating: number; comment: string }) => void
 
   getSparePartById: (id: string) => SparePart | undefined
   claimSparePart: (orderId: string, partId: string, quantity: number) => boolean
+  returnSparePart: (orderId: string, partId: string, quantity: number) => boolean
 
   startInspection: (taskId: string) => void
   updateInspectionPoint: (taskId: string, pointId: string, status: 'normal' | 'abnormal', remark?: string) => void
@@ -53,6 +62,7 @@ interface AppState {
   getStatistics: () => StatisticsData
   getOverdueOrders: () => WorkOrder[]
   getCompletedOrders: () => WorkOrder[]
+  getMyWorkOrders: (assignee: string) => WorkOrder[]
 
   setCurrentWorkOrder: (id: string | null) => void
 }
@@ -192,23 +202,34 @@ export const useAppStore = create<AppState>()(
           const order = state.workOrders.find(o => o.id === id)
           if (!order) return state
 
-          const existingParts = order.spareParts || []
+          const originalParts = order.spareParts || []
           const newParts = data.spareParts
-          const mergedParts = [...existingParts]
-          
-          newParts.forEach(newPart => {
-            const existingIndex = mergedParts.findIndex(p => p.id === newPart.id)
-            if (existingIndex >= 0) {
-              mergedParts[existingIndex] = {
-                ...mergedParts[existingIndex],
-                quantity: mergedParts[existingIndex].quantity + newPart.quantity
-              }
-            } else {
-              mergedParts.push(newPart)
+
+          let updatedSpareParts = [...state.spareParts]
+
+          originalParts.forEach(origPart => {
+            const newPart = newParts.find(p => p.id === origPart.id)
+            const newQty = newPart ? newPart.quantity : 0
+            const returnQty = origPart.quantity - newQty
+            
+            if (returnQty > 0) {
+              updatedSpareParts = updatedSpareParts.map(p =>
+                p.id === origPart.id ? { ...p, stock: p.stock + returnQty } : p
+              )
             }
           })
 
+          const sparePartsCost = newParts.reduce((sum, part) => {
+            const sp = updatedSpareParts.find(p => p.id === part.id)
+            return sum + (sp ? sp.price * part.quantity : 0)
+          }, 0)
+
+          const totalCost = Math.round(
+            (data.laborCost + data.materialCost + data.otherCost + sparePartsCost) * 100
+          ) / 100
+
           return {
+            spareParts: updatedSpareParts,
             workOrders: state.workOrders.map(o =>
               o.id === id
                 ? {
@@ -216,13 +237,33 @@ export const useAppStore = create<AppState>()(
                     status: 'completed',
                     completeTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
                     maintenanceSteps: data.steps,
-                    spareParts: mergedParts,
-                    cost: data.cost
+                    spareParts: newParts,
+                    laborCost: data.laborCost,
+                    materialCost: data.materialCost,
+                    otherCost: data.otherCost,
+                    otherCostRemark: data.otherCostRemark,
+                    cost: totalCost
                   }
                 : o
             )
           }
         })
+      },
+
+      confirmWorkOrder: (id, data) => {
+        set(state => ({
+          workOrders: state.workOrders.map(o =>
+            o.id === id
+              ? {
+                  ...o,
+                  status: 'closed',
+                  confirmTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+                  rating: data.rating,
+                  comment: data.comment
+                }
+              : o
+          )
+        }))
       },
 
       getSparePartById: (id) => {
@@ -267,14 +308,64 @@ export const useAppStore = create<AppState>()(
             ]
           }
 
-          const newCost = newOrderParts.reduce((sum, p) => {
+          const sparePartsCost = newOrderParts.reduce((sum, p) => {
+            const sp = state.spareParts.find(part => part.id === p.id)
+            return sum + (sp ? sp.price * p.quantity : 0)
+          }, 0)
+
+          const laborCost = order.laborCost || 0
+          const materialCost = order.materialCost || 0
+          const otherCost = order.otherCost || 0
+          const totalCost = Math.round((laborCost + materialCost + otherCost + sparePartsCost) * 100) / 100
+
+          const newWorkOrders = state.workOrders.map(o =>
+            o.id === orderId
+              ? { ...o, spareParts: newOrderParts, cost: totalCost }
+              : o
+          )
+
+          return {
+            spareParts: newSpareParts,
+            workOrders: newWorkOrders
+          }
+        })
+
+        return true
+      },
+
+      returnSparePart: (orderId, partId, quantity) => {
+        const state = get()
+        const order = state.workOrders.find(o => o.id === orderId)
+        const part = state.spareParts.find(p => p.id === partId)
+        const orderPart = order?.spareParts?.find(p => p.id === partId)
+
+        if (!order || !part || !orderPart || orderPart.quantity < quantity) {
+          return false
+        }
+
+        set(state => {
+          const newSpareParts = state.spareParts.map(p =>
+            p.id === partId ? { ...p, stock: p.stock + quantity } : p
+          )
+
+          const order = state.workOrders.find(o => o.id === orderId)!
+          const newOrderParts = order.spareParts!.map(p =>
+            p.id === partId ? { ...p, quantity: p.quantity - quantity } : p
+          ).filter(p => p.quantity > 0)
+
+          const sparePartsCost = newOrderParts.reduce((sum, p) => {
             const sp = newSpareParts.find(part => part.id === p.id)
             return sum + (sp ? sp.price * p.quantity : 0)
           }, 0)
 
+          const laborCost = order.laborCost || 0
+          const materialCost = order.materialCost || 0
+          const otherCost = order.otherCost || 0
+          const totalCost = Math.round((laborCost + materialCost + otherCost + sparePartsCost) * 100) / 100
+
           const newWorkOrders = state.workOrders.map(o =>
             o.id === orderId
-              ? { ...o, spareParts: newOrderParts, cost: Math.round(newCost * 100) / 100 }
+              ? { ...o, spareParts: newOrderParts, cost: totalCost }
               : o
           )
 
@@ -439,6 +530,10 @@ export const useAppStore = create<AppState>()(
         return get().workOrders.filter(o =>
           o.status === 'completed' || o.status === 'closed'
         )
+      },
+
+      getMyWorkOrders: (assignee) => {
+        return get().workOrders.filter(o => o.assignee === assignee)
       },
 
       setCurrentWorkOrder: (id) => {

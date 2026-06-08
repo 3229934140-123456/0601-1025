@@ -409,3 +409,144 @@
 .modalBtnConfirm[disabled] {
   opacity: 0.5;
 }
+
+.claimedSection {
+  background: $color-bg-card;
+  margin: 0 $page-padding $spacing-md;
+  border-radius: $radius-md;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+}
+
+.claimedHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-md $spacing-lg;
+  background: $color-primary-bg;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.claimedTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-primary;
+}
+
+.claimedTotal {
+  font-size: $font-size-md;
+  color: $color-error;
+  font-weight: $font-weight-semibold;
+}
+
+.claimedList {
+  max-height: 320rpx;
+  padding: $spacing-sm $spacing-lg;
+}
+
+.claimedItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: $spacing-md 0;
+  border-bottom: 1rpx solid $color-divider;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.claimedInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.claimedName {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.claimedSpec {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.claimedPrice {
+  font-size: $font-size-xs;
+  color: $color-text-secondary;
+}
+
+.claimedRight {
+  flex-shrink: 0;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  align-items: flex-end;
+}
+
+.claimedQty {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.claimedSubtotal {
+  font-size: $font-size-md;
+  color: $color-error;
+  font-weight: $font-weight-semibold;
+}
+
+.returnBtn {
+  font-size: $font-size-xs;
+  color: $color-primary;
+  background: $color-primary-bg;
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.stockSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.claimedBadge {
+  font-size: $font-size-xs;
+  color: $color-primary;
+  background: $color-primary-bg;
+  padding: 2rpx 10rpx;
+  border-radius: $radius-xs;
+  display: inline-block;
+  width: fit-content;
+}
+
+.listTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-sm;
+  padding: 0 4rpx;
+}
+
+.costReturnValue {
+  font-size: $font-size-lg;
+  color: $color-success;
+  font-weight: $font-weight-semibold;
+}
+
+.modalBtnWarn {
+  background: $color-warning;
+  color: #fff;
+}
+
+.modalBtnWarn[disabled] {
+  opacity: 0.5;
+}

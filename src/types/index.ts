@@ -11,6 +11,14 @@ export interface Asset {
 
 export type WorkOrderStatus = 'pending' | 'assigned' | 'processing' | 'completed' | 'closed'
 
+export interface CostDetail {
+  laborCost: number
+  materialCost: number
+  otherCost: number
+  sparePartsCost: number
+  total: number
+}
+
 export type UrgencyLevel = 'low' | 'medium' | 'high'
 
 export interface WorkOrder {
@@ -28,9 +36,14 @@ export interface WorkOrder {
   assignedTime?: string
   arriveTime?: string
   completeTime?: string
+  confirmTime?: string
   maintenanceSteps?: string[]
   spareParts?: SparePartItem[]
   cost?: number
+  laborCost?: number
+  materialCost?: number
+  otherCost?: number
+  otherCostRemark?: string
   rating?: number
   comment?: string
   images?: string[]

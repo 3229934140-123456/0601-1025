@@ -16,14 +16,12 @@ const WorkOrderPage: React.FC = () => {
     { key: 'pending', label: '待派单', count: workOrders.filter(o => o.status === 'pending').length },
     { key: 'assigned', label: '待处理', count: workOrders.filter(o => o.status === 'assigned').length },
     { key: 'processing', label: '处理中', count: workOrders.filter(o => o.status === 'processing').length },
-    { key: 'completed', label: '已完成', count: workOrders.filter(o => o.status === 'completed' || o.status === 'closed').length }
+    { key: 'completed', label: '待确认', count: workOrders.filter(o => o.status === 'completed').length },
+    { key: 'closed', label: '已关闭', count: workOrders.filter(o => o.status === 'closed').length }
   ], [workOrders])
 
   const filteredOrders = useMemo(() => {
     if (activeTab === 'all') return workOrders
-    if (activeTab === 'completed') {
-      return workOrders.filter(o => o.status === 'completed' || o.status === 'closed')
-    }
     return workOrders.filter(o => o.status === activeTab)
   }, [workOrders, activeTab])
 
@@ -33,18 +31,24 @@ const WorkOrderPage: React.FC = () => {
 
   return (
     <View className={styles.page}>
-      <View className={styles.tabs}>
-        {tabs.map(tab => (
-          <View
-            key={tab.key}
-            className={classnames(styles.tabItem, activeTab === tab.key && styles.tabActive)}
-            onClick={() => setActiveTab(tab.key as WorkOrderStatus | 'all')}
-          >
-            <Text className={styles.tabText}>{tab.label}</Text>
-            <Text className={styles.tabCount}>{tab.count}</Text>
-          </View>
-        ))}
-      </View>
+      <ScrollView
+        scrollX
+        showScrollbar={false}
+        className={styles.tabsScroll}
+      >
+        <View className={styles.tabs}>
+          {tabs.map(tab => (
+            <View
+              key={tab.key}
+              className={classnames(styles.tabItem, activeTab === tab.key && styles.tabActive)}
+              onClick={() => setActiveTab(tab.key as WorkOrderStatus | 'all')}
+            >
+              <Text className={styles.tabText}>{tab.label}</Text>
+              <Text className={styles.tabCount}>{tab.count}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
 
       <ScrollView
         scrollY

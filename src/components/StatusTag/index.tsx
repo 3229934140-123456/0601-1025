@@ -13,7 +13,7 @@ const statusMap: Record<string, { label: string; className: string }> = {
   pending: { label: '待派单', className: 'pending' },
   assigned: { label: '待处理', className: 'assigned' },
   processing: { label: '处理中', className: 'processing' },
-  completed: { label: '已完成', className: 'completed' },
+  completed: { label: '待确认', className: 'completed' },
   closed: { label: '已关闭', className: 'closed' },
   low: { label: '低', className: 'urgencyLow' },
   medium: { label: '中', className: 'urgencyMedium' },

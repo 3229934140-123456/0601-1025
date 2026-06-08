@@ -532,3 +532,312 @@
   background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
   color: $color-text-white;
 }
+
+.scrollPage {
+  min-height: 100vh;
+  padding-bottom: 160rpx;
+}
+
+.partPrice {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.partRight {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  align-items: flex-end;
+}
+
+.partSubtotal {
+  font-size: $font-size-sm;
+  color: $color-error;
+  font-weight: $font-weight-semibold;
+}
+
+.costDetail {
+  padding: 0 $spacing-lg $spacing-lg;
+}
+
+.costDetail .costRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-sm 0;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.costDetail .costRow:last-child {
+  border-bottom: none;
+}
+
+.costDetail .costTotal {
+  padding-top: $spacing-md;
+  border-top: 2rpx solid $color-divider;
+  border-bottom: none;
+}
+
+.costDetail .costTotal .costValue {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+}
+
+.largeModal {
+  width: 680rpx;
+  max-height: 85vh;
+  padding: $spacing-lg;
+}
+
+.modalScroll {
+  flex: 1;
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.modalPartItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+}
+
+.modalPartInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.modalPartName {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.modalPartSpec {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.modalPartPrice {
+  font-size: $font-size-xs;
+  color: $color-error;
+}
+
+.modalPartQty {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+}
+
+.qtyBtn {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $color-bg-card;
+  border-radius: $radius-xs;
+  font-size: $font-size-lg;
+  color: $color-text-primary;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.qtyInput {
+  width: 80rpx;
+  height: 56rpx;
+  text-align: center;
+  font-size: $font-size-md;
+  background: $color-bg-card;
+  border-radius: $radius-xs;
+  color: $color-text-primary;
+}
+
+.costForm {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.costFormRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.costFormLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  flex-shrink: 0;
+}
+
+.costFormValue {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.costFormInput {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+.currencySymbol {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+}
+
+.costInput {
+  width: 160rpx;
+  height: 64rpx;
+  text-align: right;
+  background: $color-bg-gray;
+  border-radius: $radius-xs;
+  padding: 0 $spacing-sm;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+}
+
+.remarkInput {
+  flex: 1;
+  height: 64rpx;
+  background: $color-bg-gray;
+  border-radius: $radius-xs;
+  padding: 0 $spacing-sm;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  text-align: right;
+}
+
+.modalCostTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-md;
+  background: $color-primary-bg;
+  border-radius: $radius-sm;
+  margin-top: $spacing-md;
+}
+
+.costTotalLabel {
+  font-size: $font-size-md;
+  color: $color-primary;
+  font-weight: $font-weight-medium;
+}
+
+.costTotalValue {
+  font-size: $font-size-xxl;
+  color: $color-error;
+  font-weight: $font-weight-bold;
+}
+
+.ratingSection {
+  text-align: center;
+  margin-bottom: $spacing-lg;
+}
+
+.ratingLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.ratingStars {
+  display: flex;
+  justify-content: center;
+  gap: $spacing-sm;
+}
+
+.ratingStar {
+  font-size: 72rpx;
+  cursor: pointer;
+  
+  &.ratingFilled {
+    color: $color-warning;
+  }
+  
+  &.ratingEmpty {
+    color: $color-divider;
+  }
+  
+  &:active {
+    transform: scale(1.1);
+  }
+}
+
+.commentSection {
+  margin-bottom: $spacing-lg;
+}
+
+.commentLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-sm;
+  display: block;
+}
+
+.commentTextarea {
+  width: 100%;
+  height: 200rpx;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  padding: $spacing-md;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  box-sizing: border-box;
+}
+
+.stepList {
+  max-height: 300rpx;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.stepListItem {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-sm $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+}
+
+.stepListIndex {
+  font-size: $font-size-sm;
+  color: $color-primary;
+  font-weight: $font-weight-semibold;
+  flex-shrink: 0;
+}
+
+.stepListText {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepListDelete {
+  font-size: $font-size-xs;
+  color: $color-error;
+  flex-shrink: 0;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}

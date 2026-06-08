@@ -162,56 +162,134 @@
   font-weight: $font-weight-semibold;
 }
 
-.recentList {
+.urgencyStats {
   display: flex;
   flex-direction: column;
+  gap: $spacing-md;
 }
 
-.recentItem {
+.urgencyItem {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: $spacing-md 0;
-  border-bottom: 1rpx solid $color-divider;
+  gap: $spacing-md;
+  padding: $spacing-sm 0;
+}
+
+.urgencyDot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.urgencyLabel {
+  flex: 1;
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.urgencyValue {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-semibold;
+}
+
+.filterSection {
+  margin-bottom: $spacing-lg;
+}
+
+.filterLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-sm;
+  display: block;
+}
+
+.filterTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.filterTag {
+  padding: 8rpx 24rpx;
+  background: $color-bg-gray;
+  border-radius: $radius-xs;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
   
-  &:last-child {
-    border-bottom: none;
+  &.filterTagActive {
+    background: $color-primary-bg;
+    color: $color-primary;
+  }
+  
+  &:active {
+    opacity: 0.8;
   }
 }
 
-.recentInfo {
-  flex: 1;
-  min-width: 0;
+.filterResult {
+  padding: $spacing-md 0;
+  border-top: 1rpx solid $color-divider;
+  margin-bottom: $spacing-md;
 }
 
-.recentAsset {
+.filterResultText {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.orderList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.orderItem {
+  padding: $spacing-md;
+  background: $color-bg-gray;
+  border-radius: $radius-sm;
+  
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.orderItemHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-xs;
+}
+
+.orderItemNo {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.orderItemAsset {
   font-size: $font-size-md;
-  color: $color-text-primary;
   font-weight: $font-weight-medium;
+  color: $color-text-primary;
   margin-bottom: 4rpx;
 }
 
-.recentFault {
+.orderItemFault {
   font-size: $font-size-sm;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-sm;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.recentRight {
-  flex-shrink: 0;
-  text-align: right;
+.orderItemFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.recentCost {
-  font-size: $font-size-md;
-  color: $color-error;
-  font-weight: $font-weight-semibold;
-  margin-bottom: 4rpx;
-}
-
-.recentTime {
+.orderItemTime {
   font-size: $font-size-xs;
   color: $color-text-tertiary;
 }

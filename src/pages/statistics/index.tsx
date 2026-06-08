@@ -1,50 +1,93 @@
-import React, { useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
+import Taro from '@tarojs/taro'
+import classnames from 'classnames'
 import styles from './index.module.scss'
 import { useAppStore } from '@/store/useAppStore'
+import StatusTag from '@/components/StatusTag'
 import dayjs from 'dayjs'
+import type { WorkOrder, UrgencyLevel, WorkOrderStatus } from '@/types'
 
 const StatisticsPage: React.FC = () => {
-  const { workOrders, getStatistics, getCompletedOrders, userInfo } = useAppStore()
-  const statistics = useMemo(() => getStatistics(), [getStatistics])
-  const completedOrders = useMemo(() => getCompletedOrders(), [getCompletedOrders])
+  const { workOrders, userInfo, getCompletedOrders } = useAppStore()
+  const [filterUrgency, setFilterUrgency] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+
+  const myWorkOrders = useMemo(() => {
+    return workOrders.filter(o => o.assignee === userInfo.name)
+  }, [workOrders, userInfo.name])
+
+  const thisMonth = dayjs().format('YYYY-MM')
 
   const monthStats = useMemo(() => {
-    const thisMonth = dayjs().format('YYYY-MM')
-    const monthOrders = workOrders.filter(o => o.reportTime.startsWith(thisMonth))
-    
-    const myAssigned = monthOrders.filter(o => o.assignee === userInfo.name)
-    const myCompleted = completedOrders.filter(o => 
-      o.reportTime.startsWith(thisMonth) && o.assignee === userInfo.name
+    const monthAssigned = myWorkOrders.filter(o => 
+      o.assignedTime && o.assignedTime.startsWith(thisMonth)
     )
     
-    let avgTime = 0
-    const withTime = myCompleted.filter(o => o.arriveTime && o.completeTime)
+    const monthCompleted = getCompletedOrders().filter(o => 
+      o.assignee === userInfo.name &&
+      o.completeTime && o.completeTime.startsWith(thisMonth)
+    )
+    
+    const monthClosed = myWorkOrders.filter(o => 
+      o.status === 'closed' &&
+      o.confirmTime && o.confirmTime.startsWith(thisMonth)
+    )
+
+    let avgRepairTime = 0
+    const withTime = monthCompleted.filter(o => o.arriveTime && o.completeTime)
     if (withTime.length > 0) {
       const totalHours = withTime.reduce((sum, o) => {
         const start = dayjs(o.arriveTime)
         const end = dayjs(o.completeTime)
         return sum + end.diff(start, 'hour', true)
       }, 0)
-      avgTime = Math.round((totalHours / withTime.length) * 10) / 10
+      avgRepairTime = Math.round((totalHours / withTime.length) * 10) / 10
     }
+
+    const totalCost = monthClosed.reduce((sum, o) => sum + (o.cost || 0), 0)
 
     return {
-      total: monthOrders.length,
-      myAssigned: myAssigned.length,
-      myCompleted: myCompleted.length,
-      avgTime,
-      pending: monthOrders.filter(o => o.status === 'pending').length,
-      processing: monthOrders.filter(o => o.status === 'processing' || o.status === 'assigned').length
+      assignedCount: monthAssigned.length,
+      completedCount: monthCompleted.length,
+      closedCount: monthClosed.length,
+      avgRepairTime,
+      totalCost: Math.round(totalCost * 100) / 100,
+      pendingCount: myWorkOrders.filter(o => o.status === 'pending').length,
+      processingCount: myWorkOrders.filter(o => 
+        o.status === 'assigned' || o.status === 'processing'
+      ).length
     }
-  }, [workOrders, completedOrders, userInfo.name])
+  }, [myWorkOrders, getCompletedOrders, userInfo.name, thisMonth])
 
-  const statCards = [
-    { label: '本月接单数', value: monthStats.myAssigned, icon: '📥', color: '#165dff' },
-    { label: '本月完成数', value: monthStats.myCompleted, icon: '✅', color: '#00b42a' },
-    { label: '平均处理时长', value: `${monthStats.avgTime || '-'}h`, icon: '⏱️', color: '#ff7d00' },
-    { label: '待处理工单', value: monthStats.processing, icon: '🔄', color: '#f53f3f' }
-  ]
+  const urgencyStats = useMemo(() => {
+    const monthCompleted = getCompletedOrders().filter(o => 
+      o.assignee === userInfo.name &&
+      o.completeTime && o.completeTime.startsWith(thisMonth)
+    )
+
+    return {
+      high: monthCompleted.filter(o => o.urgency === 'high').length,
+      medium: monthCompleted.filter(o => o.urgency === 'medium').length,
+      low: monthCompleted.filter(o => o.urgency === 'low').length
+    }
+  }, [getCompletedOrders, userInfo.name, thisMonth])
+
+  const filteredOrders = useMemo(() => {
+    let orders = myWorkOrders
+    
+    if (filterUrgency !== 'all') {
+      orders = orders.filter(o => o.urgency === filterUrgency)
+    }
+    
+    if (filterStatus !== 'all') {
+      orders = orders.filter(o => o.status === filterStatus)
+    }
+    
+    return orders.sort((a, b) => 
+      dayjs(b.reportTime).valueOf() - dayjs(a.reportTime).valueOf()
+    )
+  }, [myWorkOrders, filterUrgency, filterStatus])
 
   const weekDays = useMemo(() => {
     const days = []
@@ -53,28 +96,54 @@ const StatisticsPage: React.FC = () => {
       const dayStr = day.format('MM-DD')
       const dayOfWeek = ['日', '一', '二', '三', '四', '五', '六'][day.day()]
       
-      const dayOrders = workOrders.filter(o => 
-        o.reportTime.startsWith(day.format('YYYY-MM-DD')) &&
-        o.assignee === userInfo.name
+      const dayCompleted = getCompletedOrders().filter(o => 
+        o.assignee === userInfo.name &&
+        o.completeTime && o.completeTime.startsWith(day.format('YYYY-MM-DD'))
       )
       
       days.push({
         date: dayStr,
         weekday: dayOfWeek,
-        count: dayOrders.length
+        count: dayCompleted.length
       })
     }
     return days
-  }, [workOrders, userInfo.name])
+  }, [getCompletedOrders, userInfo.name])
 
   const maxCount = Math.max(...weekDays.map(d => d.count), 1)
 
-  const recentCompleted = useMemo(() => {
-    return [...completedOrders]
-      .filter(o => o.assignee === userInfo.name)
-      .sort((a, b) => dayjs(b.completeTime || '').valueOf() - dayjs(a.completeTime || '').valueOf())
-      .slice(0, 5)
-  }, [completedOrders, userInfo.name])
+  const statCards = [
+    { label: '本月接单数', value: monthStats.assignedCount, icon: '📥', color: '#165dff' },
+    { label: '本月完工数', value: monthStats.completedCount, icon: '✅', color: '#00b42a' },
+    { label: '平均处理时长', value: `${monthStats.avgRepairTime || '-'}h`, icon: '⏱️', color: '#ff7d00' },
+    { label: '处理中工单', value: monthStats.processingCount, icon: '🔄', color: '#f53f3f' }
+  ]
+
+  const urgencyLabels: Record<string, { label: string; color: string }> = {
+    high: { label: '紧急', color: '#f53f3f' },
+    medium: { label: '中等', color: '#ff7d00' },
+    low: { label: '一般', color: '#00b42a' }
+  }
+
+  const urgencyOptions = [
+    { key: 'all', label: '全部' },
+    { key: 'high', label: '紧急' },
+    { key: 'medium', label: '中等' },
+    { key: 'low', label: '一般' }
+  ]
+
+  const statusOptions = [
+    { key: 'all', label: '全部状态' },
+    { key: 'pending', label: '待派单' },
+    { key: 'assigned', label: '待处理' },
+    { key: 'processing', label: '处理中' },
+    { key: 'completed', label: '待确认' },
+    { key: 'closed', label: '已关闭' }
+  ]
+
+  const handleOrderClick = (order: WorkOrder) => {
+    Taro.navigateTo({ url: `/pages/workorder-detail/index?id=${order.id}` })
+  }
 
   return (
     <ScrollView scrollY className={styles.page} showScrollbar={false}>
@@ -94,7 +163,7 @@ const StatisticsPage: React.FC = () => {
       </View>
 
       <View className={styles.section}>
-        <Text className={styles.sectionTitle}>近7日工单趋势</Text>
+        <Text className={styles.sectionTitle}>近7日完工趋势</Text>
         <View className={styles.chartContainer}>
           <View className={styles.chartBars}>
             {weekDays.map((day, idx) => (
@@ -119,54 +188,117 @@ const StatisticsPage: React.FC = () => {
         <Text className={styles.sectionTitle}>本月数据概览</Text>
         <View className={styles.dataList}>
           <View className={styles.dataItem}>
-            <Text className={styles.dataLabel}>本月总工单</Text>
-            <Text className={styles.dataValue}>{monthStats.total}</Text>
+            <Text className={styles.dataLabel}>本月接单数</Text>
+            <Text className={styles.dataValue}>{monthStats.assignedCount} 单</Text>
           </View>
           <View className={styles.dataItem}>
-            <Text className={styles.dataLabel}>我负责的工单</Text>
-            <Text className={styles.dataValue}>{monthStats.myAssigned}</Text>
+            <Text className={styles.dataLabel}>本月完工数</Text>
+            <Text className={styles.dataValue}>{monthStats.completedCount} 单</Text>
           </View>
           <View className={styles.dataItem}>
-            <Text className={styles.dataLabel}>已完成工单</Text>
-            <Text className={styles.dataValue}>{monthStats.myCompleted}</Text>
-          </View>
-          <View className={styles.dataItem}>
-            <Text className={styles.dataLabel}>待派单</Text>
-            <Text className={styles.dataValue}>{monthStats.pending}</Text>
-          </View>
-          <View className={styles.dataItem}>
-            <Text className={styles.dataLabel}>处理中</Text>
-            <Text className={styles.dataValue}>{monthStats.processing}</Text>
+            <Text className={styles.dataLabel}>本月已关闭</Text>
+            <Text className={styles.dataValue}>{monthStats.closedCount} 单</Text>
           </View>
           <View className={styles.dataItem}>
             <Text className={styles.dataLabel}>平均处理时长</Text>
-            <Text className={styles.dataValue}>{monthStats.avgTime || '-'} 小时</Text>
+            <Text className={styles.dataValue}>{monthStats.avgRepairTime || '-'} 小时</Text>
+          </View>
+          <View className={styles.dataItem}>
+            <Text className={styles.dataLabel}>待派单</Text>
+            <Text className={styles.dataValue}>{monthStats.pendingCount} 单</Text>
+          </View>
+          <View className={styles.dataItem}>
+            <Text className={styles.dataLabel}>处理中</Text>
+            <Text className={styles.dataValue}>{monthStats.processingCount} 单</Text>
           </View>
         </View>
       </View>
 
       <View className={styles.section}>
-        <Text className={styles.sectionTitle}>最近完成的工单</Text>
-        {recentCompleted.length > 0 ? (
-          <View className={styles.recentList}>
-            {recentCompleted.map(order => (
-              <View key={order.id} className={styles.recentItem}>
-                <View className={styles.recentInfo}>
-                  <Text className={styles.recentAsset}>{order.assetName}</Text>
-                  <Text className={styles.recentFault}>{order.faultDescription}</Text>
+        <Text className={styles.sectionTitle}>按紧急程度统计（本月完工）</Text>
+        <View className={styles.urgencyStats}>
+          {(['high', 'medium', 'low'] as const).map(level => (
+            <View key={level} className={styles.urgencyItem}>
+              <View 
+                className={styles.urgencyDot}
+                style={{ background: urgencyLabels[level].color }}
+              ></View>
+              <Text className={styles.urgencyLabel}>{urgencyLabels[level].label}</Text>
+              <Text className={styles.urgencyValue}>{urgencyStats[level]} 单</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View className={styles.section}>
+        <Text className={styles.sectionTitle}>我的工单筛选</Text>
+        
+        <View className={styles.filterSection}>
+          <Text className={styles.filterLabel}>紧急程度</Text>
+          <View className={styles.filterTags}>
+            {urgencyOptions.map(opt => (
+              <View
+                key={opt.key}
+                className={classnames(
+                  styles.filterTag,
+                  filterUrgency === opt.key && styles.filterTagActive
+                )}
+                onClick={() => setFilterUrgency(opt.key)}
+              >
+                <Text>{opt.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View className={styles.filterSection}>
+          <Text className={styles.filterLabel}>工单状态</Text>
+          <View className={styles.filterTags}>
+            {statusOptions.map(opt => (
+              <View
+                key={opt.key}
+                className={classnames(
+                  styles.filterTag,
+                  filterStatus === opt.key && styles.filterTagActive
+                )}
+                onClick={() => setFilterStatus(opt.key)}
+              >
+                <Text>{opt.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View className={styles.filterResult}>
+          <Text className={styles.filterResultText}>
+            共 {filteredOrders.length} 条工单
+          </Text>
+        </View>
+
+        {filteredOrders.length > 0 ? (
+          <View className={styles.orderList}>
+            {filteredOrders.map(order => (
+              <View
+                key={order.id}
+                className={styles.orderItem}
+                onClick={() => handleOrderClick(order)}
+              >
+                <View className={styles.orderItemHeader}>
+                  <Text className={styles.orderItemNo}>{order.orderNo}</Text>
+                  <StatusTag type="status" value={order.status} />
                 </View>
-                <View className={styles.recentRight}>
-                  <Text className={styles.recentCost}>
-                    {order.cost ? `¥${order.cost.toFixed(2)}` : '-'}
-                  </Text>
-                  <Text className={styles.recentTime}>{order.completeTime}</Text>
+                <Text className={styles.orderItemAsset}>{order.assetName}</Text>
+                <Text className={styles.orderItemFault}>{order.faultDescription}</Text>
+                <View className={styles.orderItemFooter}>
+                  <StatusTag type="urgency" value={order.urgency} />
+                  <Text className={styles.orderItemTime}>{order.reportTime}</Text>
                 </View>
               </View>
             ))}
           </View>
         ) : (
           <View className={styles.emptyTip}>
-            <Text>暂无完成记录</Text>
+            <Text>暂无符合条件的工单</Text>
           </View>
         )}
       </View>
