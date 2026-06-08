@@ -61,7 +61,9 @@ interface AppState {
   toggleFavorite: (id: string) => void
   isFavorite: (id: string) => boolean
   addKnowledgeItem: (item: Omit<KnowledgeItem, 'id' | 'createTime' | 'viewCount' | 'favoriteCount' | 'isFavorite'>) => KnowledgeItem
+  updateKnowledgeItem: (id: string, updates: Partial<KnowledgeItem>) => void
   generateKnowledgeFromOrder: (orderId: string) => KnowledgeItem | null
+  getSimilarKnowledge: (keyword: string, assetCode?: string) => KnowledgeItem[]
 
   getStatistics: () => StatisticsData
   getOverdueOrders: () => WorkOrder[]
@@ -522,6 +524,43 @@ export const useAppStore = create<AppState>()(
           knowledgeItems: [newItem, ...state.knowledgeItems]
         }))
         return newItem
+      },
+
+      updateKnowledgeItem: (id, updates) => {
+        set(state => ({
+          knowledgeItems: state.knowledgeItems.map(item =>
+            item.id === id ? { ...item, ...updates } : item
+          )
+        }))
+      },
+
+      getSimilarKnowledge: (keyword, assetCode) => {
+        const items = get().knowledgeItems
+        const kw = keyword.toLowerCase().trim()
+        
+        if (!kw && !assetCode) return []
+
+        const scored = items.map(item => {
+          let score = 0
+          
+          if (kw) {
+            if (item.title.toLowerCase().includes(kw)) score += 3
+            if (item.faultType.toLowerCase().includes(kw)) score += 2
+            if (item.content.toLowerCase().includes(kw)) score += 1
+          }
+          
+          if (assetCode && item.assetCodes?.includes(assetCode)) {
+            score += 2
+          }
+          
+          return { item, score }
+        })
+
+        return scored
+          .filter(s => s.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 5)
+          .map(s => s.item)
       },
 
       generateKnowledgeFromOrder: (orderId) => {

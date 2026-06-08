@@ -1,25 +1,24 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { View, Text, Button } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
 import styles from './index.module.scss'
-import { getKnowledgeById } from '@/data/knowledge'
 import { useAppStore } from '@/store/useAppStore'
 import type { KnowledgeItem } from '@/types'
 
 const KnowledgeDetailPage: React.FC = () => {
   const router = useRouter()
-  const [item, setItem] = useState<KnowledgeItem | null>(null)
-  const { toggleFavorite, isFavorite } = useAppStore()
+  const { knowledgeItems, toggleFavorite, isFavorite, currentWorkOrderId, workOrders, updateWorkOrder } = useAppStore()
+
+  const item = useMemo(() => {
+    const id = router.params.id
+    if (!id) return null
+    return knowledgeItems.find(i => i.id === id) || null
+  }, [router.params.id, knowledgeItems])
 
   useEffect(() => {
-    const id = router.params.id
-    if (id) {
-      const data = getKnowledgeById(id)
-      if (data) {
-        setItem(data)
-      }
+    if (item) {
     }
-  }, [router.params.id])
+  }, [item])
 
   if (!item) {
     return (

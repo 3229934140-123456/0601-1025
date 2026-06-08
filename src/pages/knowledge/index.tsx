@@ -1,19 +1,19 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import classnames from 'classnames'
 import styles from './index.module.scss'
-import { knowledgeItems, knowledgeCategories } from '@/data/knowledge'
+import { knowledgeCategories } from '@/data/knowledge'
 import { useAppStore } from '@/store/useAppStore'
 import type { KnowledgeItem } from '@/types'
 
 const KnowledgePage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('all')
   const [searchText, setSearchText] = useState('')
-  const { toggleFavorite, isFavorite } = useAppStore()
+  const { knowledgeItems, toggleFavorite, isFavorite } = useAppStore()
 
-  const getFilteredItems = (): KnowledgeItem[] => {
-    let items = knowledgeItems
+  const filteredItems = useMemo(() => {
+    let items = [...knowledgeItems]
     
     if (activeCategory !== 'all') {
       items = items.filter(i => i.category === activeCategory)
@@ -29,7 +29,7 @@ const KnowledgePage: React.FC = () => {
     }
     
     return items
-  }
+  }, [knowledgeItems, activeCategory, searchText])
 
   const handleItemClick = (item: KnowledgeItem) => {
     Taro.navigateTo({
